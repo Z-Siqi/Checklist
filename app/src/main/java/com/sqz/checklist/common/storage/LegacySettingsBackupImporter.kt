@@ -3,7 +3,6 @@ package com.sqz.checklist.common.storage
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import sqz.checklist.model.settings.AppSettings
-import sqz.checklist.model.settings.AppTheme
 import java.io.ByteArrayInputStream
 
 @Deprecated(
@@ -15,9 +14,6 @@ internal object LegacySettingsBackupImporter {
         val values = readValues(payload)
         val defaults = AppSettings()
         return defaults.copy(
-            appearance = defaults.appearance.copy(
-                theme = if (values.int("app_theme", 0) == 1) AppTheme.Colorful else AppTheme.Pastel,
-            ),
             history = defaults.history.copy(
                 allowedNumberOfHistory = values.int("allowed_number_of_history", 5)
                     .takeIf { it >= 0 } ?: defaults.history.allowedNumberOfHistory,

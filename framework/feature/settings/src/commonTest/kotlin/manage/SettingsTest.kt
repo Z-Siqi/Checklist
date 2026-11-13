@@ -9,14 +9,24 @@ import sqz.checklist.settings.api.settingsProvider
 
 class SettingsTest {
     @Test
+    fun selectingTheCurrentDefaultStillRecordsUserIntent() = runTest {
+        val settings = settingsProvider(FakeSettingsRepository()).settings
+        settings.setTheme(AppTheme.FollowSystem)
+        assertEquals(true, settings.state.value.appearance.themeExplicitlySet)
+        settings.setTheme(AppTheme.Light)
+        assertEquals(true, settings.state.value.appearance.themeExplicitlySet)
+        assertEquals(AppTheme.Light, settings.state.value.appearance.theme)
+    }
+
+    @Test
     fun updatesArePublishedThroughStateFlow() = runTest {
         val settings = settingsProvider(FakeSettingsRepository()).settings
 
-        settings.setTheme(AppTheme.Colorful)
+        settings.setTheme(AppTheme.Dark)
         settings.setAllowedNumberOfHistory(12)
         settings.setUndoEnabled(false)
 
-        assertEquals(AppTheme.Colorful, settings.state.value.appearance.theme)
+        assertEquals(AppTheme.Dark, settings.state.value.appearance.theme)
         assertEquals(12, settings.state.value.history.allowedNumberOfHistory)
         assertEquals(false, settings.state.value.history.undoEnabled)
     }

@@ -48,7 +48,7 @@ class SettingsMapperTest {
      * test because both sides would resolve to the same default.
      */
     private fun nonDefaultSettings() = AppSettings(
-        appearance = AppearanceSettings(AppTheme.Colorful),
+        appearance = AppearanceSettings(AppTheme.Dark, themeExplicitlySet = true),
         history = HistorySettings(
             allowedNumberOfHistory = 17,
             clearHistoryWhenLeaving = true,

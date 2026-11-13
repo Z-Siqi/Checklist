@@ -27,7 +27,6 @@ import com.sqz.checklist.ui.MainLayout
 import com.sqz.checklist.ui.common.unit.isGestureNavigationMode
 import com.sqz.checklist.ui.theme.ChecklistTheme
 import com.sqz.checklist.ui.theme.SystemBarsColor
-import com.sqz.checklist.ui.theme.Theme
 import com.sqz.checklist.ui.theme.UISizeLimit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,9 +72,7 @@ class MainActivity : ComponentActivity() {
         taskDatabase = DatabaseProvider(getDatabaseBuilder(applicationContext))
         setContent {
             ChecklistTheme {
-                SystemBarsColor.CreateSystemBars(window) {
-                    Theme.SetSystemBarsColorByPreference()
-                }
+                SystemBarsColor.CreateSystemBars(window)
                 val windowInsetsPadding = if (isGestureNavigationMode()) {
                     Modifier
                 } else {

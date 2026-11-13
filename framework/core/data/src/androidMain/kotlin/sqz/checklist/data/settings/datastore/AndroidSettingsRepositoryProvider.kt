@@ -1,10 +1,11 @@
 package sqz.checklist.data.settings.datastore
 
 import android.content.Context
+import android.os.Build
+import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import sqz.checklist.data.settings.repository.SettingsRepository
 
@@ -21,11 +22,17 @@ object AndroidSettingsRepositoryProvider {
     /** Creates a repository whose initial StateFlow value already reflects persisted settings. */
     private fun create(context: Context): SettingsRepository {
         val dataStore = createAndroidSettingsDataStore(context)
-        val initial = runBlocking(Dispatchers.IO) { dataStore.data.first().toAppSettings() }
+        val supportsSystemTheme = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val initial = runBlocking(Dispatchers.IO) {
+            dataStore.edit { preferences ->
+                preferences.write(preferences.toAppSettings().withSupportedTheme(supportsSystemTheme))
+            }.toAppSettings()
+        }
         return DataStoreSettingsRepository(
             dataStore = dataStore,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             initialSettings = initial,
+            normalize = { it.withSupportedTheme(supportsSystemTheme) },
         )
     }
 }

@@ -35,6 +35,7 @@ import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
@@ -59,7 +60,6 @@ import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.unit.isLandscape
 import com.sqz.checklist.ui.common.unit.pxToDpInt
-import com.sqz.checklist.ui.theme.Theme
 import com.sqz.checklist.ui.theme.smallInSmallestEdgeSize
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -79,7 +79,6 @@ fun TaskLayoutTopBar(
     view: View,
     modifier: Modifier = Modifier
 ): Boolean {
-    val colors = Theme.color
     val menu = remember { mutableStateOf(false) }
     if (menu.value) {
         // menu UI, disable this when menu.value not true (to fix a weird memory leak when top bar is disappear)
@@ -193,16 +192,22 @@ fun TaskLayoutTopBar(
         ambientColor = MaterialTheme.colorScheme.primaryContainer
     )
 
+    val topBarColors = TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.secondary,
+        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    )
+
     if (topBarForLowScreen) TopAppBar(
         title = title,
         actions = moreButton,
-        colors = colors.topBarBgColors(true),
+        colors = topBarColors,
         scrollBehavior = scrollBehavior,
         modifier = shadow,
         windowInsets = WindowInsets(),
     ) else {
         MediumTopAppBar(
-            colors = colors.topBarBgColors(false),
+            colors = topBarColors,
             title = title,
             actions = moreButton,
             scrollBehavior = scrollBehavior,
@@ -232,7 +237,7 @@ fun TaskLayoutTopBar(
                         text = topBarContent(week),
                         maxLines = 1,
                         fontSize = 22.sp,
-                        color = colors.topBarBgColors(false).titleContentColor,
+                        color = topBarColors.titleContentColor,
                         overflow = TextOverflow.Visible
                     )
                 }

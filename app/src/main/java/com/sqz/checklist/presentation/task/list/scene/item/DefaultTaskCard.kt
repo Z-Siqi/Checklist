@@ -1,8 +1,7 @@
 package com.sqz.checklist.presentation.task.list.scene.item
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.requiredSizeIn
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +27,6 @@ internal fun DefaultTaskCard(
     modifier: Modifier,
 ) {
     val taskViewData = task.taskViewData
-    val borderColor = MaterialTheme.colorScheme.let {
-        if (isSystemInDarkTheme()) it.surfaceContainerHighest
-        else it.surfaceDim
-    }
     val titleState = TaskCardScaffold.TitleState(
         text = taskViewData.task.description,
         onOverflowedClick = {
@@ -56,7 +51,7 @@ internal fun DefaultTaskCard(
         titleState = titleState,
         subTitleState = subTitleState,
         backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-        backgroundBorder = BorderStroke(1.dp, borderColor),
+        backgroundBorder = CardDefaults.outlinedCardBorder(),
         backgroundShape = TaskCardScaffold.BgShape.Whole,
         modifier = modifier,
     )

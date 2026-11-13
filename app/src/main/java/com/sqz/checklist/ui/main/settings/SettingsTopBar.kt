@@ -1,4 +1,5 @@
 package com.sqz.checklist.ui.main.settings
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -7,16 +8,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
-import com.sqz.checklist.ui.theme.Theme
+import com.sqz.checklist.ui.common.unit.isLandscape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,16 +26,26 @@ internal fun SettingsTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val localConfig = LocalWindowInfo.current.containerSize
-    val screenIsWidth = localConfig.width > localConfig.height * 1.2
-    val colors = Theme.color
+    val topBarContainerColor = isLandscape().let {
+        if (it) return@let lerp(
+            start = MaterialTheme.colorScheme.secondaryContainer,
+            stop = MaterialTheme.colorScheme.surfaceContainerHigh,
+            fraction = 0.5f
+        )
+        return@let MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val topBarColors = TopAppBarDefaults.topAppBarColors(
+        containerColor = topBarContainerColor,
+        titleContentColor = MaterialTheme.colorScheme.secondary,
+        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    )
     TopAppBar(
-        colors = colors.topBarBgColors(screenIsWidth),
         title = { Text(text = stringResource(R.string.settings)) },
         modifier = modifier.shadow(
             elevation = 1.dp,
             ambientColor = MaterialTheme.colorScheme.primaryContainer
         ),
+        colors = topBarColors,
         navigationIcon = {
             TextTooltipBox(
                 text = stringResource(R.string.back),

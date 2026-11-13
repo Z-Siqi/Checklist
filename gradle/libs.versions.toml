@@ -1,5 +1,5 @@
 [versions]
-androidGradlePlugin = "9.4.0"
+androidGradlePlugin = "9.4.1"
 annotation = "1.10.0"
 kotlin = "2.4.10"
 kotlinxCoroutinesCore = "1.11.0"

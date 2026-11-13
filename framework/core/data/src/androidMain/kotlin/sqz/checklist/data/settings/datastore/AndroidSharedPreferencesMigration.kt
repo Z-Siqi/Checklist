@@ -5,7 +5,6 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import sqz.checklist.model.settings.AppSettings
-import sqz.checklist.model.settings.AppTheme
 
 /** Migrates the legacy Android SharedPreferences file into the cross-platform settings model. */
 internal class AndroidSharedPreferencesMigration(
@@ -21,12 +20,6 @@ internal class AndroidSharedPreferencesMigration(
     override suspend fun migrate(currentData: Preferences): Preferences {
         val defaults = AppSettings()
         val migrated = defaults.copy(
-            appearance = defaults.appearance.copy(
-                theme = when (legacy.getInt("app_theme", 0)) {
-                    1 -> AppTheme.Colorful
-                    else -> AppTheme.Pastel
-                },
-            ),
             history = defaults.history.copy(
                 allowedNumberOfHistory = legacy.getInt("allowed_number_of_history", 5)
                     .takeIf { it >= 0 } ?: defaults.history.allowedNumberOfHistory,

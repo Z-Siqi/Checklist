@@ -2,7 +2,6 @@ package com.sqz.checklist.ui.nav.group.home
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -236,7 +235,7 @@ private fun NavBar(
         Spacer(modifier = modifier.weight(0.5f))
         VerticalDivider(
             modifier = Modifier.height(50.dp),
-            color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else DividerDefaults.color
+            color = DividerDefaults.color
         )
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             NavButtonLongClickScaffold(
@@ -290,7 +289,7 @@ private fun NavRailBar(
             Spacer(modifier = Modifier.weight(0.5f))
             HorizontalDivider(
                 modifier = Modifier.width(50.dp),
-                color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else DividerDefaults.color
+                color = DividerDefaults.color
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 NavButtonLongClickScaffold(

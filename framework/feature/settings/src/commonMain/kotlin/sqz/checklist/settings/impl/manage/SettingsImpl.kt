@@ -19,7 +19,7 @@ internal class SettingsImpl(
 
     /** Persists [theme]. */
     override suspend fun setTheme(theme: AppTheme) = repository.update {
-        it.copy(appearance = it.appearance.copy(theme = theme))
+        it.copy(appearance = it.appearance.copy(theme = theme, themeExplicitlySet = true))
     }
 
     /** Persists a non-negative history limit. */

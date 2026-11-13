@@ -171,7 +171,9 @@
     <string name="system_notify_settings">系統通知設定</string>
     <string name="system_notify_settings_describe">點選可設定通知的震動、聲音、覆蓋免打擾等。</string>
     <string name="theme">Checklist 主題</string>
-    <string name="pastel_theme">柔和</string>
-    <string name="colorful_theme">多彩</string>
 
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_follow_system">跟隨系統</string>
+    <string name="theme_reverse">與系統相反</string>
 </resources>

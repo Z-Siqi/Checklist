@@ -22,6 +22,7 @@ internal object SettingsKeys {
     val appTheme = stringPreferencesKey(
         name = "appearance.app_theme"
     )
+    val themeExplicitlySet = booleanPreferencesKey("appearance.theme_explicitly_set")
     val allowedNumberOfHistory = intPreferencesKey(
         name = "history.allowed_number"
     )
@@ -53,6 +54,7 @@ internal object SettingsKeys {
     /** All keys that [write] must emit for a complete settings snapshot. */
     val active: Set<Preferences.Key<*>> = setOf(
         appTheme,
+        themeExplicitlySet,
         allowedNumberOfHistory,
         clearHistoryWhenLeaving,
         undoEnabled,

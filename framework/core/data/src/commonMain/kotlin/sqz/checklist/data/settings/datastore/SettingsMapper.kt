@@ -40,6 +40,8 @@ internal fun Preferences.toAppSettings(): AppSettings {
         theme = this[SettingsKeys.appTheme]
             ?.let { value -> AppTheme.entries.firstOrNull { it.name == value } }
             ?: defaults.appearance.theme,
+        themeExplicitlySet = this[SettingsKeys.themeExplicitlySet]
+            ?: defaults.appearance.themeExplicitlySet,
     )
     val historySettings = HistorySettings(
         allowedNumberOfHistory = this[SettingsKeys.allowedNumberOfHistory]
@@ -98,6 +100,7 @@ internal fun MutablePreferences.write(settings: AppSettings) {
     settings.appearance.theme.name.let {
         this[SettingsKeys.appTheme] = it
     }
+    this[SettingsKeys.themeExplicitlySet] = settings.appearance.themeExplicitlySet
     settings.history.allowedNumberOfHistory.let {
         this[SettingsKeys.allowedNumberOfHistory] = it
     }

@@ -36,8 +36,6 @@ import com.sqz.checklist.presentation.settings.manage.component.DropdownSetting
 import com.sqz.checklist.presentation.settings.manage.component.FlowChoiceSetting
 import com.sqz.checklist.presentation.settings.manage.component.SettingText
 import com.sqz.checklist.ui.common.dialog.EditableContentDialog
-import com.sqz.checklist.ui.theme.Theme
-import com.sqz.checklist.ui.theme.ThemePreference
 import sqz.checklist.model.settings.AppSettings
 import sqz.checklist.model.settings.AppTheme
 
@@ -47,21 +45,22 @@ internal fun SettingsManageScope.ThemeSetting(
     settings: AppSettings,
     viewModel: SettingsManageViewModel,
 ) {
-    val options = listOf(
-        stringResource(R.string.pastel_theme),
-        stringResource(R.string.colorful_theme),
-    )
-    val selectedIndex = if (settings.appearance.theme == AppTheme.Colorful) 1 else 0
+    val supportsSystemTheme = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    val modes = if (supportsSystemTheme) AppTheme.entries else listOf(AppTheme.Light, AppTheme.Dark)
+    val options = modes.map { mode ->
+        stringResource(when (mode) {
+            AppTheme.Light -> R.string.theme_light
+            AppTheme.Dark -> R.string.theme_dark
+            AppTheme.FollowSystem -> R.string.theme_follow_system
+            AppTheme.Reverse -> R.string.theme_reverse
+        })
+    }
     FlowChoiceSetting(
         title = stringResource(R.string.theme),
         options = options,
-        selectedIndex = selectedIndex,
-        onSelected = { index ->
-            ThemePreference.updatePreference(index)
-            viewModel.setTheme(if (index == 1) AppTheme.Colorful else AppTheme.Pastel)
-        },
+        selectedIndex = modes.indexOf(settings.appearance.theme).coerceAtLeast(0),
+        onSelected = { index -> viewModel.setTheme(modes[index]) },
     )
-    Theme.SetSystemBarsColorByPreference()
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/

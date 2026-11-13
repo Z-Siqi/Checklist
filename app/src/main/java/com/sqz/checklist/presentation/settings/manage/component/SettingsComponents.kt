@@ -3,7 +3,6 @@ package com.sqz.checklist.presentation.settings.manage.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,16 +10,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,7 +60,6 @@ internal fun SettingsManageScope.SettingText(
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsManageScope.SwitchSetting(
     title: String,
@@ -114,7 +118,6 @@ internal fun SettingsManageScope.ClickSetting(
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsManageScope.DropdownSetting(
     title: String,
@@ -178,7 +181,6 @@ internal fun SettingsManageScope.DropdownSetting(
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsManageScope.FlowChoiceSetting(
     title: String,
@@ -195,16 +197,29 @@ internal fun SettingsManageScope.FlowChoiceSetting(
     ) {
         SettingText(title)
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentWidth(Alignment.Start),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             options.forEachIndexed { index, option ->
-                FilterChip(
-                    selected = index == selectedIndex,
-                    onClick = { onSelected(index) },
-                    label = { Text(option) },
-                )
+                val shapes = when {
+                    options.size == 1 -> ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.MinHeight)
+                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    index == options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }
+                ToggleButton(
+                    checked = index == selectedIndex,
+                    onCheckedChange = { checked ->
+                        if (checked) onSelected(index)
+                    },
+                    shapes = shapes,
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                ) {
+                    Text(option)
+                }
             }
         }
     }

@@ -16,23 +16,15 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import com.sqz.checklist.R
-import com.sqz.checklist.ui.theme.Theme
-
-private data class TaskHistoryColors(
-    val containerColor: Color, val contentColor: Color,
-    val indicatorColor: Color, val selectedIconColor: Color, val disabledIconColor: Color,
-)
 
 @Composable
 fun NavigationSelector( //TODO: Refactor this
@@ -40,43 +32,27 @@ fun NavigationSelector( //TODO: Refactor this
     selected: Boolean, deleteClick: () -> Unit, redoClick: () -> Unit,
     view: View, modifier: Modifier = Modifier,
 ) {
-    val themeColors = Theme.color
-    val colors = TaskHistoryColors(
-        containerColor = themeColors.navBarBgColor,
-        contentColor = themeColors.navBarContentColor,
-        indicatorColor = themeColors.navBarItemColor,
-        selectedIconColor = themeColors.navBarSelectedIconColor,
-        disabledIconColor = themeColors.navBarDisabledIconColor,
-    )
     if (isLandscape) {
-        NavRailBar(colors, selected, deleteClick, redoClick, view, modifier)
+        NavRailBar(selected, deleteClick, redoClick, view, modifier)
     } else {
-        NavBar(colors, selected, deleteClick, redoClick, view, modifier)
+        NavBar(selected, deleteClick, redoClick, view, modifier)
     }
 }
 
 @Composable
 private fun NavBar(
-    colors: TaskHistoryColors,
     selected: Boolean,
     deleteClick: () -> Unit,
     redoClick: () -> Unit,
     view: View,
     modifier: Modifier = Modifier,
 ) {
-    val buttonColors = NavigationBarItemDefaults.colors(
-        indicatorColor = colors.indicatorColor,
-        selectedIconColor = colors.selectedIconColor,
-        disabledIconColor = colors.disabledIconColor
-    )
     NavigationBar(
-        containerColor = colors.containerColor, contentColor = colors.contentColor,
         modifier = modifier,
     ) {
         Spacer(modifier = modifier.weight(0.5f))
         val deleteText = stringResource(R.string.delete)
         NavigationBarItem(
-            colors = buttonColors,
             icon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = deleteText) },
             label = { Text(text = deleteText) },
             selected = selected,
@@ -86,7 +62,6 @@ private fun NavBar(
         )
         val redoText = stringResource(R.string.redo)
         NavigationBarItem(
-            colors = buttonColors,
             icon = { Icon(imageVector = Icons.Filled.Refresh, contentDescription = redoText) },
             label = { Text(text = redoText) },
             selected = selected,
@@ -100,7 +75,6 @@ private fun NavBar(
 
 @Composable
 private fun NavRailBar(
-    colors: TaskHistoryColors,
     selected: Boolean,
     deleteClick: () -> Unit,
     redoClick: () -> Unit,
@@ -111,22 +85,15 @@ private fun NavRailBar(
         .calculateRightPadding(LocalLayoutDirection.current)
     val safeWidthForFullscreen =
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.UPSIDE_DOWN_CAKE) modifier.width(right) else modifier
-    val bgColor = colors.containerColor
-    val buttonColors = NavigationRailItemDefaults.colors(
-        indicatorColor = colors.indicatorColor,
-        selectedIconColor = colors.selectedIconColor,
-        disabledIconColor = colors.disabledIconColor
-    )
+    val bgColor = NavigationRailDefaults.ContainerColor
     Row {
         NavigationRail(
-            containerColor = colors.containerColor, contentColor = colors.contentColor,
             modifier = modifier,
             windowInsets = WindowInsets()
         ) {
             Spacer(modifier = modifier.weight(0.58f))
             val deleteText = stringResource(R.string.delete)
             NavigationRailItem(
-                colors = buttonColors,
                 icon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = deleteText) },
                 label = { Text(text = deleteText) },
                 selected = selected,
@@ -137,7 +104,6 @@ private fun NavRailBar(
             Spacer(modifier = modifier.weight(0.5f))
             val redoText = stringResource(R.string.redo)
             NavigationRailItem(
-                colors = buttonColors,
                 icon = { Icon(imageVector = Icons.Filled.Refresh, contentDescription = redoText) },
                 label = { Text(text = redoText) },
                 selected = selected,

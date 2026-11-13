@@ -6,7 +6,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
 class SystemBarsColor private constructor() {
-    private var _init = false
 
     private data class BarsColor(
         val navBgColor: Color,
@@ -35,15 +33,7 @@ class SystemBarsColor private constructor() {
         val current: SystemBarsColor = SystemBarsColor()
 
         @Composable
-        fun CreateSystemBars(window: Window, defSetter: @Composable () -> Unit = {}) {
-            if (!current._init) {
-                current.barsColorFlow.update {
-                    current._init = true
-                    val color = MaterialTheme.colorScheme
-                    it.copy(navBgColor = color.secondary, stateBgColor = color.secondary)
-                }
-                defSetter()
-            }
+        fun CreateSystemBars(window: Window) {
             current.SetSystemBars(window)
         }
     }
