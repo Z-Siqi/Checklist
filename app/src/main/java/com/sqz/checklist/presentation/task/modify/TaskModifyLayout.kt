@@ -1,6 +1,8 @@
 package com.sqz.checklist.presentation.task.modify
 
 import android.view.View
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,6 +26,7 @@ import sqz.checklist.data.database.repository.task.TaskRepository
 import sqz.checklist.data.database.repository.task.TaskRepositoryFake
 import sqz.checklist.data.storage.manager.StorageManager
 import sqz.checklist.data.storage.manager.StorageManagerFake
+import sqz.checklist.model.settings.MediaSettings
 import sqz.checklist.task.api.modify.TaskModify
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -65,7 +69,11 @@ fun TaskModifyLayout(
     modifier: Modifier = Modifier,
     viewModel: TaskModifyViewModel = viewModelFactory()
 ) {
-    val mediaSettings by SettingsAssembly.get(view.context).settings.state.collectAsState()
+    val mediaSettings = if (LocalInspectionMode.current) {
+        MediaSettings()
+    } else {
+        SettingsAssembly.get(view.context).settings.state.collectAsState().value.media
+    }
     val taskModify by viewModel.taskModify.collectAsState()
     val isProcessing = rememberSaveable { mutableStateOf(false) }
     val isConfirm = rememberSaveable { mutableStateOf(false) }
@@ -106,12 +114,11 @@ fun TaskModifyLayout(
                     viewModel.confirmModify(requestReminder) { onFinished(it) }
                 },
                 viewModel = viewModel,
-                feedback = feedback,
                 modifier = modifier,
             )
         } else {
             TaskModifyForDetailUI(
-                mediaSettings = mediaSettings.media,
+                mediaSettings = mediaSettings,
                 viewModel = viewModel,
                 feedback = feedback,
                 modifier = modifier,
@@ -130,13 +137,20 @@ private fun viewModelFactory(): TaskModifyViewModel {
 @Preview
 @Composable
 private fun Preview() {
-    val vmFake = viewModel { TaskModifyViewModel(TaskRepositoryFake(), StorageManagerFake()) }
-    TaskModifyLayout(
-        view = LocalView.current,
-        modifyState = TaskModifyState.AddTask,
-        onFinished = {},
-        requestReminder = {},
-        feedback = AndroidEffectFeedback(LocalView.current),
-        viewModel = vmFake
-    )
+    val view = LocalView.current
+    val vmFake = viewModel {
+        TaskModifyViewModel(TaskRepositoryFake(), StorageManagerFake()).apply {
+            newTask(view)
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        TaskModifyLayout(
+            view = view,
+            modifyState = TaskModifyState.AddTask,
+            onFinished = {},
+            requestReminder = {},
+            feedback = AndroidEffectFeedback(view),
+            viewModel = vmFake
+        )
+    }
 }

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
@@ -26,11 +27,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.forEachChange
 import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -60,16 +61,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.substring
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
-import com.sqz.checklist.presentation.task.modify.TaskModifyViewModel
 import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.TieredFlowAlignment
@@ -81,9 +80,6 @@ import com.sqz.checklist.ui.theme.UISizeLimit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import sqz.checklist.common.EffectFeedback
-import sqz.checklist.data.database.repository.task.TaskRepositoryFake
-import sqz.checklist.data.storage.manager.StorageManagerFake
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
@@ -99,12 +95,46 @@ internal fun TaskModifyDialogForTask(
     reminderButtonEnabled: Boolean,
     isDetailSet: Boolean,
     isModified: Boolean,
-    feedback: EffectFeedback,
+    modifier: Modifier = Modifier,
+) {
+    val isSmallScreenSize = isSmallScreenSizeForDialog()
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = !isModified
+        ),
+    ) {
+        TaskModifyDialogForTaskContent(
+            onDetailRequest = onDetailRequest,
+            onTextChange = onTextChange,
+            onTypeChange = onTypeChange,
+            onCancel = onCancel,
+            onConfirm = onConfirm,
+            taskUIState = taskUIState,
+            reminderButtonEnabled = reminderButtonEnabled,
+            isDetailSet = isDetailSet,
+            isSmallScreenSize = isSmallScreenSize,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun TaskModifyDialogForTaskContent(
+    onDetailRequest: () -> Unit,
+    onTextChange: (String) -> Unit,
+    onTypeChange: (TaskModify.Task.ModifyType) -> Unit,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    taskUIState: TaskModify.Task.UIState,
+    reminderButtonEnabled: Boolean,
+    isDetailSet: Boolean,
+    isSmallScreenSize: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusManager() }
-    val isSmallScreenSize = isSmallScreenSizeForDialog()
-    ThisDialog(onDismissRequest, isModified, isSmallScreenSize, focus, modifier) {
+    ThisDialogSurface(isSmallScreenSize, focus, modifier) {
         ThisDialogTitle(
             taskModifyType = taskUIState.type,
             onTypeChange = { onTypeChange(it) },
@@ -142,6 +172,7 @@ private class FocusManager {
     fun reset() = _isClear.update { false }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TaskDescriptionField(
     focusManager: FocusManager,
@@ -190,6 +221,13 @@ private fun TaskDescriptionField(
                     stiffness = Spring.StiffnessMedium
                 )
             ),
+        inputTransformation = {
+            changes.forEachChange { range, _ -> // prevent next line from keyboard input
+                if (!range.collapsed && asCharSequence().substring(range).lastOrNull() == '\n') {
+                    replace(range.end - 1, range.end, "")
+                }
+            }
+        },
         shape = MaterialTheme.shapes.large,
         colors = TextFieldDefaults.colors(
             focusedIndicatorColor = Color.Transparent,
@@ -206,7 +244,6 @@ private fun TaskDescriptionField(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThisDialogTitle(
     taskModifyType: TaskModify.Task.ModifyType,
@@ -273,7 +310,6 @@ private fun ThisDialogTitle(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThisDialogButtons(
     taskModifyType: TaskModify.Task.ModifyType,
@@ -384,7 +420,8 @@ private fun ThisDialogButtons(
                 text = confirmText,
                 modifier = if (confirmEnabled) Modifier else Modifier.pointerInput(Unit) {
                     detectTapGestures {
-                        Toast.makeText(view.context, R.string.no_do_nothing, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(view.context, R.string.no_do_nothing, Toast.LENGTH_SHORT)
+                            .show()
                     }
                 },
                 fontWeight = FontWeight.SemiBold,
@@ -394,57 +431,42 @@ private fun ThisDialogButtons(
 )
 
 @Composable
-private fun ThisDialog(
-    onDismissRequest: () -> Unit,
-    isModified: Boolean,
+private fun ThisDialogSurface(
     isSmallScreenSize: Boolean,
     focus: FocusManager,
     modifier: Modifier = Modifier,
     content: @Composable (ColumnScope.() -> Unit),
 ) {
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = !isModified
-        ),
-    ) {
-        val surfaceModifier = Modifier.let { modifier ->
-            if (!isSmallScreenSize) {
-                modifier
-                    .fillMaxWidth(0.92f)
-                    .wrapContentHeight()
-            } else {
-                modifier.fillMaxSize()
-            }
+    val surfaceModifier = Modifier.let { modifier ->
+        if (!isSmallScreenSize) {
+            modifier
+                .fillMaxWidth(0.92f)
+                .wrapContentHeight()
+        } else {
+            modifier.fillMaxSize()
         }
-        val surfaceShape = MaterialTheme.shapes.let {
-            if (isSmallScreenSize) it.extraSmall else it.extraLarge
-        }
-        UISizeLimit {
-            val contentModifier = Modifier.let {
-                val scrollState = rememberScrollState()
-                it.verticalColumnScrollbar(
-                    scrollState = scrollState, scrollBarCornerRadius = 12f,
-                    scrollBarTrackColor = MaterialTheme.colorScheme.outlineVariant,
-                    scrollBarColor = MaterialTheme.colorScheme.outline,
-                    showScrollBar = scrollState.canScrollBackward || scrollState.canScrollForward
-                ) then it.verticalScroll(scrollState)
-            }.let {
-                if (isSmallScreenSize) it.padding(1.dp) else it.padding(24.dp)
-            }
-            Surface(
-                modifier = surfaceModifier then modifier,
-                shape = surfaceShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Column(
-                    modifier = contentModifier.pointerInput(Unit) {
-                        detectTapGestures { focus.clearFocus() }
-                    },
-                    content = content,
-                )
-            }
+    }
+    val surfaceShape = MaterialTheme.shapes.let {
+        if (isSmallScreenSize) it.extraSmall else it.extraLarge
+    }
+    UISizeLimit {
+        val contentModifier = Modifier.let {
+            val scrollState = rememberScrollState()
+            it.verticalColumnScrollbar(
+                scrollState = scrollState, scrollBarCornerRadius = 12f,
+                scrollBarTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                scrollBarColor = MaterialTheme.colorScheme.outline,
+                showScrollBar = scrollState.canScrollBackward || scrollState.canScrollForward
+            ) then it.verticalScroll(scrollState)
+        }.let { if (isSmallScreenSize) it.padding(1.dp) else it.padding(24.dp) }
+        Surface(
+            modifier = surfaceModifier then modifier,
+            shape = surfaceShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(modifier = contentModifier.pointerInput(Unit) {
+                detectTapGestures { focus.clearFocus() }
+            }, content = content)
         }
     }
 }
@@ -452,14 +474,14 @@ private fun ThisDialog(
 @Preview
 @Composable
 private fun Preview() {
-    val vmFake = viewModel { TaskModifyViewModel(TaskRepositoryFake(), StorageManagerFake()) }
-    val v = LocalView.current
-    vmFake.newTask(v)
-    TaskModifyDialogForTask(
-        taskUIState = vmFake.taskModify.collectAsState().value.taskState!!,
+    TaskModifyDialogForTaskContent(
+        taskUIState = TaskModify.Task.UIState(
+            description = "",
+            type = TaskModify.Task.ModifyType.NewTask(),
+        ),
         onDetailRequest = {}, onTextChange = {}, onTypeChange = {},
-        onDismissRequest = {}, onCancel = {}, onConfirm = {}, isDetailSet = false,
-        isModified = false, reminderButtonEnabled = true,
-        feedback = AndroidEffectFeedback(v)
+        onCancel = {}, onConfirm = {}, isDetailSet = false,
+        reminderButtonEnabled = true,
+        isSmallScreenSize = isSmallScreenSizeForDialog(),
     )
 }

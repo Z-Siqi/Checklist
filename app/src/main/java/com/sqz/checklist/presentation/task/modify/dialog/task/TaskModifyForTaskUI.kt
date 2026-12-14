@@ -5,22 +5,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import com.sqz.checklist.notification.NotifyManager
 import com.sqz.checklist.presentation.task.modify.TaskModifyViewModel
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.modify.TaskModify
 
 @Composable
 fun TaskModifyForTaskUI(
     onConfirm: () -> Unit,
     viewModel: TaskModifyViewModel,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
 ) {
     val task = viewModel.taskDialogHandler() ?: return
     val taskModify by viewModel.taskModify.collectAsState()
     val isModified by viewModel.isModified.collectAsState()
-    val hasPermission = NotifyManager().hasNotificationPermission(LocalContext.current)
+    val hasPermission = LocalInspectionMode.current ||
+        NotifyManager().hasNotificationPermission(LocalContext.current)
     TaskModifyDialogForTask(
         taskUIState = taskModify.taskState!!,
         onDetailRequest = viewModel::switchDialog,
@@ -36,7 +36,6 @@ fun TaskModifyForTaskUI(
         isDetailSet = !taskModify.detailState.isNullOrEmpty(),
         isModified = isModified,
         reminderButtonEnabled = hasPermission,
-        feedback = feedback,
         modifier = modifier
     )
 }

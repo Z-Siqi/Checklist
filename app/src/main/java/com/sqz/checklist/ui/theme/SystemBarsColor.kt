@@ -5,11 +5,16 @@ import android.view.Window
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowInsetsControllerCompat
@@ -35,6 +40,23 @@ class SystemBarsColor private constructor() {
         @Composable
         fun CreateSystemBars(window: Window) {
             current.SetSystemBars(window)
+        }
+
+        @Composable
+        internal fun StateBarGradientOverlay(modifier: Modifier = Modifier) {
+            val barsColor = current.barsColor.collectAsState().value
+            val stateBarWhiteFadeOutBrush = Brush.verticalGradient(
+                colors = listOf(
+                    barsColor.stateBgColor,
+                    barsColor.stateBgColor.copy(alpha = 0f),
+                ),
+            )
+            Spacer(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.safeContent)
+                    .background(brush = stateBarWhiteFadeOutBrush),
+            )
         }
     }
 
