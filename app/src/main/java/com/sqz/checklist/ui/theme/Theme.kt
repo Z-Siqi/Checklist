@@ -97,7 +97,7 @@ fun ChecklistTheme(
     }
     SideEffect {
         SystemBarsColor.current.setNavBarColor(colorScheme.surfaceContainer)
-        SystemBarsColor.current.setStateBarColor(colorScheme.surface)
+        SystemBarsColor.current.setStateBarColor(colorScheme.surfaceContainerHigh)
         SystemBarsColor.current.setLightBars(lightState = darkTheme, lightNav = darkTheme)
     }
 

@@ -4,8 +4,10 @@ import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -49,10 +51,8 @@ import com.sqz.checklist.ui.nav.group.home.HomeNavGroupInterface
 import com.sqz.checklist.ui.nav.group.home.button.TaskExtendedButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import sqz.checklist.task.api.list.TaskList
@@ -196,10 +196,9 @@ fun NavGraphBuilder.taskScreen(
                         scrollBehavior = scrollBehavior,
                         topBarState = topBarState,
                         onMenuClick = onMenuClick,
-                        view = view,
                     )
                 },
-                contentWindowInsets = WindowInsets.displayCutout,
+                contentWindowInsets = WindowInsets.displayCutout.only(WindowInsetsSides.Left),
                 modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             ) {
                 Surface(

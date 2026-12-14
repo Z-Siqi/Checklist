@@ -97,7 +97,7 @@ internal fun NavButtonLongClickScaffold(
                 when (interaction) {
                     is PressInteraction.Press -> {
                         longClicked = false
-                        val job = launch {
+                        val job = this@LaunchedEffect.launch {
                             delay(viewConfiguration.longPressTimeoutMillis.milliseconds)
                             longClicked = true
                         }

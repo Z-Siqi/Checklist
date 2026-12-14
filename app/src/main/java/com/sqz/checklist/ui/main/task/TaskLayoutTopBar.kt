@@ -1,9 +1,7 @@
 package com.sqz.checklist.ui.main.task
 
 import android.annotation.SuppressLint
-import android.os.Build
 import android.util.Log
-import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -15,14 +13,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -49,7 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -58,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
+import com.sqz.checklist.ui.common.unit.CardHeight
 import com.sqz.checklist.ui.common.unit.isLandscape
 import com.sqz.checklist.ui.common.unit.pxToDpInt
 import com.sqz.checklist.ui.theme.smallInSmallestEdgeSize
@@ -65,8 +64,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
-import androidx.compose.ui.platform.LocalLocale
-import com.sqz.checklist.ui.common.unit.CardHeight
+import kotlin.time.Duration.Companion.milliseconds
 
 /** TaskLayout Top App Bar **/
 @SuppressLint("ComposableNaming")
@@ -76,7 +74,6 @@ fun TaskLayoutTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     topBarState: TopAppBarState,
     onMenuClick: @Composable (MutableState<Boolean>) -> Unit,
-    view: View,
     modifier: Modifier = Modifier
 ): Boolean {
     val menu = remember { mutableStateOf(false) }
@@ -90,12 +87,6 @@ fun TaskLayoutTopBar(
     val topBarForLowScreen = screenHeight <= CardHeight * 5
     val screenWidth = localConfig.width.pxToDpInt()
     val topBarForLowAndWidthScreen = screenWidth > 800 && topBarForLowScreen
-
-    val left = WindowInsets.displayCutout.asPaddingValues()
-        .calculateLeftPadding(LocalLayoutDirection.current)
-    val safePaddingForFullscreen = if (
-        Build.VERSION.SDK_INT > Build.VERSION_CODES.UPSIDE_DOWN_CAKE && isLandscape()
-    ) modifier.padding(start = left - if (left > 8.dp) 5.dp else 0.dp) else modifier
 
     val topAppBarTitle = stringResource(R.string.time_format)
     val year = "YYYY"
@@ -113,10 +104,7 @@ fun TaskLayoutTopBar(
         val showByOffset: Boolean = topBarState.heightOffset <= topBarState.heightOffsetLimit * 0.7
         val showByLimit: Boolean = screenWidth < smallInSmallestEdgeSize && LocalDensity.current.fontScale > 1.25f
         if (showByOffset && !topBarForLowScreen || showByLimit) {
-            Row(
-                modifier = safePaddingForFullscreen,
-                verticalAlignment = Alignment.Bottom
-            ) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = if (showByLimit) {
                         topBarContent(stringResource(R.string.top_bar_date).replace("MMMM", "MMM, "))
@@ -139,7 +127,7 @@ fun TaskLayoutTopBar(
             }
         } else {
             Row(
-                modifier = safePaddingForFullscreen
+                modifier = Modifier
                     .requiredHeight(30.dp)
                     .requiredWidth(IntrinsicSize.Max),
                 verticalAlignment = Alignment.Bottom
@@ -204,20 +192,25 @@ fun TaskLayoutTopBar(
         colors = topBarColors,
         scrollBehavior = scrollBehavior,
         modifier = shadow,
-        windowInsets = WindowInsets(),
+        windowInsets = TopAppBarDefaults.windowInsets.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.Left
+        ),
     ) else {
         MediumTopAppBar(
             colors = topBarColors,
             title = title,
             actions = moreButton,
             scrollBehavior = scrollBehavior,
-            windowInsets = WindowInsets(),
+            windowInsets = TopAppBarDefaults.windowInsets.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.Left
+            ),
             modifier = if (topBarState.heightOffset == topBarState.heightOffsetLimit) shadow else modifier
         )
         val visible = topBarState.heightOffset >= topBarState.heightOffsetLimit * 0.58
         if (topBarState.heightOffset != topBarState.heightOffsetLimit) {
             AnimatedVisibility(
                 visible = visible,
+                modifier = Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets),
                 enter = expandHorizontally(
                     expandFrom = Alignment.CenterHorizontally
                 ) + fadeIn(
@@ -226,10 +219,7 @@ fun TaskLayoutTopBar(
                 exit = slideOutHorizontally() + fadeOut()
             ) {
                 Row(
-                    modifier = modifier.padding(
-                        top = 22.dp,
-                        start = 6.dp
-                    ) then safePaddingForFullscreen,
+                    modifier = modifier.padding(top = 22.dp, start = 6.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Spacer(modifier = modifier.width(10.dp))
@@ -260,7 +250,7 @@ private fun topBarContent(pattern: String): String {
         calendar.set(Calendar.MILLISECOND, 0)
         val setUpdateWaitingTime = calendar.timeInMillis - System.currentTimeMillis()
         while (true) {
-            delay(setUpdateWaitingTime)
+            delay(setUpdateWaitingTime.milliseconds)
             dateTime = LocalDate.now().format(formatter)
             Log.d("TaskLayoutTopBar", "date time text is updated")
         }

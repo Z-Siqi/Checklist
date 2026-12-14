@@ -1,13 +1,7 @@
 package com.sqz.checklist.ui.main.history.task
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,8 +20,6 @@ import com.sqz.checklist.presentation.history.task.TaskHistoryRequest
 import com.sqz.checklist.presentation.history.task.TaskHistoryState
 import com.sqz.checklist.presentation.task.info.TaskInfoLayout
 import com.sqz.checklist.presentation.task.info.TaskInfoState
-import com.sqz.checklist.ui.common.ContentScaffold
-import com.sqz.checklist.ui.common.unit.isLandscape
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import sqz.checklist.history.api.task.TaskHistory
@@ -56,32 +48,13 @@ fun <T : Any> NavGraphBuilder.taskHistoryScreen(
             val historyState = remember { mutableStateOf<TaskHistoryState>(TaskHistoryState.None) }
             val navButtonState = rememberSaveable { mutableStateOf<Boolean?>(null) }
 
-            val isLandscape = isLandscape()
-            ContentScaffold(
+            TaskHistoryNavScaffold(
                 topBar = {
                     HistoryTopBar(onClick = rootNavController::popBackStack)
                 },
-                bottomBar = {
-                    if (!isLandscape) NavigationSelector(
-                        isLandscape = false,
-                        selected = navButtonState.value == false,
-                        deleteClick = { historyState.value = TaskHistoryState.Delete },
-                        redoClick = { historyState.value = TaskHistoryState.Redo },
-                        view = view,
-                    )
-                },
-                navigationRail = {
-                    if (isLandscape) NavigationSelector(
-                        isLandscape = true,
-                        selected = navButtonState.value == false,
-                        deleteClick = { historyState.value = TaskHistoryState.Delete },
-                        redoClick = { historyState.value = TaskHistoryState.Redo },
-                        view = view,
-                    )
-                },
-                contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
-                    WindowInsetsSides.Vertical + WindowInsetsSides.Start
-                ).exclude(WindowInsets.navigationBars)
+                selected = navButtonState.value == false,
+                deleteClick = { historyState.value = TaskHistoryState.Delete },
+                redoClick = { historyState.value = TaskHistoryState.Redo },
             ) {
                 Surface(
                     modifier = modifier.fillMaxSize(),

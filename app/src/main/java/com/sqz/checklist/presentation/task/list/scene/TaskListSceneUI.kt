@@ -1,13 +1,18 @@
 package com.sqz.checklist.presentation.task.list.scene
 
+import android.util.Log
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -39,7 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
 import com.sqz.checklist.presentation.task.list.TaskListViewModel
 import com.sqz.checklist.presentation.task.list.scene.item.TaskCardUI
-import com.sqz.checklist.ui.common.unit.navBarsBottomDp
+import com.sqz.checklist.ui.common.unit.isLandscape
 import kotlinx.coroutines.delay
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.list.TaskList
@@ -112,6 +117,8 @@ fun BoxScope.TaskListSceneUI(
     }
 }
 
+private val listVerticalGap = 12.dp
+
 @Composable
 private fun DefaultList(
     scrollState: LazyListState,
@@ -124,8 +131,14 @@ private fun DefaultList(
     val pinnedList by listData.pinnedList.collectAsState(initial = listOf())
     val primaryList by listData.primaryList.collectAsState(initial = listOf())
 
+    val navBarsPaddingValues = WindowInsets.navigationBars.asPaddingValues().let {
+        if (!isLandscape()) return@let PaddingValues(0.dp)
+        return@let it
+    }
+
     LazyColumn(
         state = scrollState,
+        contentPadding = navBarsPaddingValues
     ) {
         if (remindedList.isNotEmpty()) defaultListTitleItem(
             text = { stringResource(R.string.recently_reminded) },
@@ -180,7 +193,7 @@ private fun DefaultList(
             }
         }
         if (remindedList.isEmpty() && pinnedList.isEmpty()) item {
-            Spacer(modifier = Modifier.height(15.dp))
+            Spacer(modifier = Modifier.height(listVerticalGap))
         } else defaultListTitleItem(
             text = { stringResource(R.string.todo_tasks) },
             textColor = { MaterialTheme.colorScheme.outline }
@@ -200,7 +213,13 @@ private fun DefaultList(
                 )
             }
         }
-        item { Spacer(modifier = Modifier.height(2.dp + navBarsBottomDp())) }
+        val listBottomGap = listVerticalGap.let {
+            val navH = navBarsPaddingValues.calculateBottomPadding()
+            if (it > navH) return@let it
+            return@let navH - it
+        }
+        Log.i("TEST", navBarsPaddingValues.calculateBottomPadding().toString())
+        item { Spacer(modifier = Modifier.height(listBottomGap)) }
     }
 }
 
@@ -211,7 +230,7 @@ private fun LazyListScope.defaultListTitleItem(
         .background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
         .padding(vertical = 3.dp, horizontal = 12.dp)
     Column(Modifier.animateItem()) {
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(listVerticalGap + 4.dp))
         Text(
             text = text(),
             fontSize = 17.sp,

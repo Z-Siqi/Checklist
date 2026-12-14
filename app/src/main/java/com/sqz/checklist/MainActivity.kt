@@ -5,11 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
@@ -17,14 +13,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.coroutineScope
+import com.sqz.checklist.assembly.settings.SettingsAssembly
 import com.sqz.checklist.cache.ONE_DAY_LONG
 import com.sqz.checklist.cache.deleteAllFileWhichInProcessFilesPath
 import com.sqz.checklist.cache.dropEmptyInProcessFilesPath
-import com.sqz.checklist.assembly.settings.SettingsAssembly
 import com.sqz.checklist.notification.NotificationHelper
 import com.sqz.checklist.notification.NotifyManager
 import com.sqz.checklist.ui.MainLayout
-import com.sqz.checklist.ui.common.unit.isGestureNavigationMode
 import com.sqz.checklist.ui.theme.ChecklistTheme
 import com.sqz.checklist.ui.theme.SystemBarsColor
 import com.sqz.checklist.ui.theme.UISizeLimit
@@ -73,17 +68,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             ChecklistTheme {
                 SystemBarsColor.CreateSystemBars(window)
-                val windowInsetsPadding = if (isGestureNavigationMode()) {
-                    Modifier
-                } else {
-                    Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-                }
-                val statusBarsInsetsPadding =
-                    Modifier.windowInsetsPadding(WindowInsets.statusBars)
                 Surface(
-                    modifier = Modifier.fillMaxSize()
-                            then statusBarsInsetsPadding // Do not override state bar area
-                            then windowInsetsPadding,
+                    modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) { // Main app UI
                     UISizeLimit {

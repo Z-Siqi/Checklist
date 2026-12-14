@@ -1,42 +1,67 @@
 package com.sqz.checklist.ui.main.history.task
 
-import android.os.Build
-import android.view.View
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import com.sqz.checklist.R
+import com.sqz.checklist.ui.common.ContentScaffold
+import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.rightSideWindowInsets
 
 @Composable
-fun NavigationSelector( //TODO: Refactor this
-    isLandscape: Boolean,
-    selected: Boolean, deleteClick: () -> Unit, redoClick: () -> Unit,
-    view: View, modifier: Modifier = Modifier,
+fun TaskHistoryNavScaffold(
+    topBar: @Composable (() -> Unit),
+    selected: Boolean,
+    deleteClick: () -> Unit,
+    redoClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ((paddingValues: PaddingValues) -> Unit)
 ) {
-    if (isLandscape) {
-        NavRailBar(selected, deleteClick, redoClick, view, modifier)
-    } else {
-        NavBar(selected, deleteClick, redoClick, view, modifier)
-    }
+    val isLandscape = isLandscape()
+    ContentScaffold(
+        modifier = modifier,
+        topBar = topBar,
+        bottomBar = {
+            if (!isLandscape) NavBar(
+                selected = selected,
+                deleteClick = deleteClick,
+                redoClick = redoClick,
+            )
+        },
+        navigationRail = {
+            if (isLandscape) NavRailBar(
+                selected = selected,
+                deleteClick = deleteClick,
+                redoClick = redoClick,
+            )
+        },
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
+            WindowInsetsSides.Vertical + WindowInsetsSides.Start
+        ).exclude(WindowInsets.navigationBars),
+        content = content
+    )
 }
 
 @Composable
@@ -44,7 +69,6 @@ private fun NavBar(
     selected: Boolean,
     deleteClick: () -> Unit,
     redoClick: () -> Unit,
-    view: View,
     modifier: Modifier = Modifier,
 ) {
     NavigationBar(
@@ -78,18 +102,15 @@ private fun NavRailBar(
     selected: Boolean,
     deleteClick: () -> Unit,
     redoClick: () -> Unit,
-    view: View,
     modifier: Modifier = Modifier,
 ) {
-    val right = WindowInsets.displayCutout.asPaddingValues()
-        .calculateRightPadding(LocalLayoutDirection.current)
-    val safeWidthForFullscreen =
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.UPSIDE_DOWN_CAKE) modifier.width(right) else modifier
-    val bgColor = NavigationRailDefaults.ContainerColor
+    val bgColor = MaterialTheme.colorScheme.surfaceContainer
     Row {
         NavigationRail(
             modifier = modifier,
-            windowInsets = WindowInsets()
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            windowInsets = NavigationRailDefaults.rightSideWindowInsets()
         ) {
             Spacer(modifier = modifier.weight(0.58f))
             val deleteText = stringResource(R.string.delete)
@@ -113,6 +134,6 @@ private fun NavRailBar(
             )
             Spacer(modifier = modifier.weight(0.5f))
         }
-        Spacer(modifier = safeWidthForFullscreen.fillMaxHeight() then modifier.background(bgColor))
+        Spacer(modifier = Modifier.fillMaxHeight() then modifier.background(bgColor))
     }
 }
