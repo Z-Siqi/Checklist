@@ -1,7 +1,6 @@
 package com.sqz.checklist.presentation.task.list.scene.item
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +10,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
 import com.sqz.checklist.presentation.task.list.scene.TaskCardScaffold
@@ -50,8 +52,7 @@ internal fun PinnedTaskCard(
         },
     ) {
         PinButton(
-            onClick = task::onPinRequest,
-            feedback = feedback,
+            onClick = task::onPinRequest
         )
     }
     val subTitleState = TaskCardScaffold.SubTitleState(
@@ -71,11 +72,14 @@ internal fun PinnedTaskCard(
 @Composable
 private fun PinButton(
     onClick: () -> Unit,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
-) = TextTooltipBox(R.string.pin, modifier = modifier.requiredSizeIn(minWidth = 30.dp)) {
+) = TextTooltipBox(R.string.pin, modifier = modifier) {
     IconButton(
-        modifier = Modifier.rotate(40f),
+        modifier = Modifier
+            .rotate(40f)
+            .semantics {
+                toggleableState = ToggleableState.On
+            },
         onClick = {
             onClick()
         }

@@ -1,7 +1,9 @@
 package com.sqz.checklist.ui.common
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.view.View
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.sqz.checklist.R
 
 @Composable
 fun UrlText(
@@ -48,9 +51,12 @@ fun UrlText(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    val trimmedUrl = url.trim()
     val formatURL = when {
-        !url.startsWith("http") -> url.replaceFirst(url[0].toString(), "http://" + url[0])
-        else -> url
+        trimmedUrl.isEmpty() -> ""
+        !trimmedUrl.startsWith("http://", ignoreCase = true) &&
+            !trimmedUrl.startsWith("https://", ignoreCase = true) -> "http://$trimmedUrl"
+        else -> trimmedUrl
     }
     Text(
         text = text ?: url,
@@ -58,11 +64,15 @@ fun UrlText(
         color = color,
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .clickable {
+            .clickable(enabled = formatURL.isNotEmpty()) {
                 val intent = Intent(Intent.ACTION_VIEW, formatURL.toUri()).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                view.context.startActivity(intent)
+                try {
+                    view.context.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(view.context, R.string.failed_open, Toast.LENGTH_SHORT).show()
+                }
             },
         textDecoration = textDecoration,
         fontWeight = fontWeight,

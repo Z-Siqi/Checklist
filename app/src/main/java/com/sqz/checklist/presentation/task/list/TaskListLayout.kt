@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,7 +130,7 @@ private fun EmptyListText(modifier: Modifier = Modifier) {
         modifier = modifier,
         fontWeight = FontWeight.Medium,
         fontSize = 24.sp,
-        color = MaterialTheme.colorScheme.outline,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         lineHeight = 30.sp, textAlign = TextAlign.Center
     )
 }
@@ -146,15 +145,13 @@ private fun LoadingState(modifier: Modifier = Modifier) {
         LoadingIndicator(modifier = Modifier.padding(end = 5.dp))
         Spacer(modifier = Modifier.height(8.dp))
         val titleStyle = MaterialTheme.typography.titleMedium.copy(
-            fontWeight = FontWeight.Bold, lineHeight = TextUnit.Unspecified
+            fontWeight = FontWeight.Bold
         )
         Text(
             text = stringResource(R.string.loading),
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = 5.sp, maxFontSize = titleStyle.fontSize
-            ),
             maxLines = 1,
-            color = MaterialTheme.colorScheme.outline,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = titleStyle,
         )
     }

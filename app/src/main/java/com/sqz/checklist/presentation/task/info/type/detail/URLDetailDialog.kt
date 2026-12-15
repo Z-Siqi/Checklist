@@ -30,12 +30,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.UrlText
 import com.sqz.checklist.ui.common.unit.pxToDp
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo
 
 /**
@@ -48,7 +46,6 @@ internal fun URLDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
     view: android.view.View = LocalView.current
 ) {
@@ -90,16 +87,22 @@ private fun URLTypeCard(url: String, view: android.view.View) {
         ((textStyle.fontSize).toPx() * 1.5f).toDp()
     }
     val screenHeightDp = windowSize.height.pxToDp()
-    val height: Dp = when {
+    val rawMaxHeight: Dp = when {
         screenHeightDp >= 700.dp -> (screenHeightDp / 5.8f)
         screenHeightDp < (windowSize.width.pxToDp() / 1.2f) -> (screenHeightDp / 3.2f)
         else -> (screenHeightDp / 5.1f)
     }
+    val maxHeight = if (screenHeightDp < 300.dp) {
+        maxOf(rawMaxHeight, 64.dp)
+    } else {
+        maxOf(rawMaxHeight, 140.dp)
+    }
+    val minHeight = minOf(fontSizeDp * 2.2f, maxHeight)
     val scrollState = rememberScrollState()
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = (fontSizeDp * 2.618f), max = height)
+            .heightIn(min = minHeight, max = maxHeight)
             .verticalColumnScrollbar(
                 scrollState = scrollState, endPadding = 0f, scrollBarCornerRadius = 12f,
                 scrollBarTrackColor = MaterialTheme.colorScheme.outlineVariant,
@@ -151,6 +154,5 @@ private fun URLDetailDialogPreview() {
         ),
         onDismissRequest = {},
         isSmallScreenSize = false,
-        feedback = AndroidEffectFeedback(LocalView.current)
     )
 }

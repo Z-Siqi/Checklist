@@ -14,17 +14,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.forEachChange
@@ -34,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -50,22 +49,26 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.substring
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sqz.checklist.R
@@ -73,7 +76,8 @@ import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.TieredFlowAlignment
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
-import com.sqz.checklist.ui.common.unit.pxToDp
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDpInt
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
 import com.sqz.checklist.ui.theme.UISizeLimit
@@ -134,20 +138,23 @@ private fun TaskModifyDialogForTaskContent(
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusManager() }
-    ThisDialogSurface(isSmallScreenSize, focus, modifier) {
+    val isUltraCompact = isUltraCompactWidth() || isUltraShortWindow()
+    ThisDialogSurface(isSmallScreenSize, isUltraCompact, focus, modifier) {
         ThisDialogTitle(
             taskModifyType = taskUIState.type,
             onTypeChange = { onTypeChange(it) },
-            isSmallScreenSize = isSmallScreenSize
+            isSmallScreenSize = isSmallScreenSize,
+            isUltraCompact = isUltraCompact,
         )
-        Spacer(modifier = Modifier.height(if (isSmallScreenSize) 8.dp else 20.dp))
+        Spacer(modifier = Modifier.height(if (isUltraCompact) 4.dp else if (isSmallScreenSize) 8.dp else 20.dp))
         TaskDescriptionField(
             focusManager = focus,
             isSmallScreenSize = isSmallScreenSize,
+            isUltraShort = isUltraShortWindow(),
             setText = taskUIState.description,
             onValueChange = onTextChange,
         )
-        Spacer(modifier = Modifier.height(if (isSmallScreenSize) 10.dp else 24.dp))
+        Spacer(modifier = Modifier.height(if (isUltraCompact) 6.dp else if (isSmallScreenSize) 10.dp else 24.dp))
         ThisDialogButtons(
             taskModifyType = taskUIState.type,
             onTypeChange = { onTypeChange(it) },
@@ -177,6 +184,7 @@ private class FocusManager {
 private fun TaskDescriptionField(
     focusManager: FocusManager,
     isSmallScreenSize: Boolean,
+    isUltraShort: Boolean,
     setText: String,
     onValueChange: (String) -> Unit,
 ) {
@@ -207,6 +215,7 @@ private fun TaskDescriptionField(
         ),
         onKeyboardAction = { focus.clearFocus() },
         modifier = Modifier
+            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .verticalColumnScrollbar(
                 scrollState = fieldScrollState, scrollBarCornerRadius = 12f,
@@ -238,7 +247,7 @@ private fun TaskDescriptionField(
         ),
         lineLimits = TextFieldLineLimits.MultiLine(
             minHeightInLines = 1,
-            maxHeightInLines = 4,
+            maxHeightInLines = if (isUltraShort) 2 else 4,
         ),
         scrollState = fieldScrollState
     )
@@ -249,62 +258,59 @@ private fun ThisDialogTitle(
     taskModifyType: TaskModify.Task.ModifyType,
     onTypeChange: (TaskModify.Task.ModifyType) -> Unit,
     isSmallScreenSize: Boolean,
+    isUltraCompact: Boolean,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.fillMaxWidth()
 ) {
-    val windowSize = LocalWindowInfo.current.containerSize
+    val windowWidthDp = LocalWindowInfo.current.containerSize.width.pxToDpInt()
+    val fontScale = LocalDensity.current.fontScale
+    val compactPinButton = isSmallScreenSize || windowWidthDp < 360 || fontScale >= 1.4f
     val title = when (taskModifyType) {
         is TaskModify.Task.ModifyType.NewTask -> stringResource(R.string.create_task)
         is TaskModify.Task.ModifyType.EditTask -> stringResource(R.string.edit_task)
         else -> "?"
     }
-    val titleStyle = MaterialTheme.typography.headlineSmall.copy(
-        fontWeight = FontWeight.Bold, lineHeight = TextUnit.Unspecified
-    )
     Text(
         text = title,
-        style = titleStyle,
+        style = (if (isUltraCompact) {
+            MaterialTheme.typography.titleMedium
+        } else {
+            MaterialTheme.typography.headlineSmall
+        }).copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier
-            .requiredWidthIn(max = (windowSize.width.pxToDpInt() / 2.1).dp)
-            .requiredHeightIn(max = (windowSize.height.pxToDp() / 5)),
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = titleStyle.fontSize)
+        modifier = Modifier.weight(1f),
+        maxLines = if (isUltraCompact) 1 else 2,
+        overflow = TextOverflow.Ellipsis,
     )
     if (taskModifyType is TaskModify.Task.ModifyType.NewTask) {
-        Spacer(modifier = Modifier.weight(1f))
-        if (!isSmallScreenSize) Spacer(modifier = Modifier.width(8.dp))
-        ToggleButton(
-            checked = taskModifyType.isPin,
-            onCheckedChange = { onTypeChange(taskModifyType.onPinClick()) },
-            modifier = Modifier
-                .requiredWidthIn(min = 40.dp)
-                .requiredHeightIn(max = (windowSize.height.pxToDp() / 5))
-        ) {
-            val iconInt = taskModifyType.isPin.let {
-                if (it) R.drawable.pinned else R.drawable.pin
-            }
-            val rotateModifier = Modifier.let {
-                if (taskModifyType.isPin) it else it.rotate(40f)
-            }
-            TextTooltipBox(textRid = R.string.create_as_pin) {
+        Spacer(modifier = Modifier.width(8.dp))
+        TextTooltipBox(textRid = R.string.create_as_pin) {
+            ToggleButton(
+                checked = taskModifyType.isPin,
+                onCheckedChange = { onTypeChange(taskModifyType.onPinClick()) },
+            ) {
+                val iconInt = taskModifyType.isPin.let {
+                    if (it) R.drawable.pinned else R.drawable.pin
+                }
+                val rotateModifier = Modifier.let {
+                    if (taskModifyType.isPin) it else it.rotate(40f)
+                }
                 Icon(
                     painter = painterResource(iconInt),
-                    contentDescription = stringResource(R.string.create_as_pin),
+                    contentDescription = if (compactPinButton) {
+                        stringResource(R.string.create_as_pin)
+                    } else null,
                     modifier = rotateModifier
                 )
-            }
-            if (!isSmallScreenSize) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.pin_task),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 2.sp, maxFontSize = LocalTextStyle.current.fontSize
-                    ),
-                    modifier = Modifier.widthIn(max = 70.dp),
-                )
+                if (!compactPinButton) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.pin_task),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -343,21 +349,23 @@ private fun ThisDialogButtons(
                     )
                 }
             ) {
-                val iconModifier = Modifier.let {
-                    if (isSmallScreenSize) it else it.padding(vertical = 3.5.dp)
-                }
                 Icon(
                     painter = painterResource(R.drawable.attach),
-                    contentDescription = detailText,
-                    modifier = iconModifier.let { if (isSmallScreenSize) it else it.size(20.dp) }
+                    contentDescription = if (isSmallScreenSize) detailText else null,
+                    modifier = Modifier.size(20.dp)
                 )
                 if (!isSmallScreenSize) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.detail))
+                    Text(
+                        text = stringResource(R.string.detail),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
         val reminderTooltipRid = R.string.create_with_reminder
+        val reminderLabel = stringResource(reminderTooltipRid)
         if (taskModifyType is TaskModify.Task.ModifyType.NewTask) TextTooltipBox(reminderTooltipRid) {
             val reminderIconId = taskModifyType.withReminder.let {
                 if (it) R.drawable.timer_on else R.drawable.timer
@@ -370,28 +378,37 @@ private fun ThisDialogButtons(
                 ) {
                     Icon(
                         painter = painterResource(reminderIconId),
-                        contentDescription = stringResource(R.string.create_with_reminder)
+                        contentDescription = reminderLabel
                     )
                 }
             } else Row(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
                     .background(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 12.dp),
+                    .toggleable(
+                        value = taskModifyType.withReminder,
+                        enabled = reminderButtonEnabled,
+                        role = Role.Switch,
+                        onValueChange = { onTypeChange(taskModifyType.onReminderClick()) },
+                    )
+                    .semantics { contentDescription = reminderLabel }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     painter = painterResource(reminderIconId),
-                    contentDescription = stringResource(R.string.reminder),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Switch(
                     checked = taskModifyType.withReminder,
-                    onCheckedChange = { onTypeChange(taskModifyType.onReminderClick()) },
+                    onCheckedChange = null,
                     modifier = Modifier.padding(start = 4.dp),
                     enabled = reminderButtonEnabled,
                 )
@@ -402,7 +419,9 @@ private fun ThisDialogButtons(
         TextButton(onClick = onCancel) {
             Text(
                 text = stringResource(R.string.cancel),
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         val confirmText = when (taskModifyType) {
@@ -413,18 +432,26 @@ private fun ThisDialogButtons(
         val confirmEnabled = taskDescription.isNotBlank()
         val view = LocalView.current
         TextButton(
-            onClick = onConfirm,
-            enabled = confirmEnabled
+            onClick = {
+                if (confirmEnabled) {
+                    onConfirm()
+                } else {
+                    Toast.makeText(view.context, R.string.no_do_nothing, Toast.LENGTH_SHORT).show()
+                }
+            },
+            colors = if (confirmEnabled) {
+                ButtonDefaults.textButtonColors()
+            } else {
+                ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         ) {
             Text(
                 text = confirmText,
-                modifier = if (confirmEnabled) Modifier else Modifier.pointerInput(Unit) {
-                    detectTapGestures {
-                        Toast.makeText(view.context, R.string.no_do_nothing, Toast.LENGTH_SHORT)
-                            .show()
-                    }
-                },
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -433,32 +460,42 @@ private fun ThisDialogButtons(
 @Composable
 private fun ThisDialogSurface(
     isSmallScreenSize: Boolean,
+    isUltraCompact: Boolean,
     focus: FocusManager,
     modifier: Modifier = Modifier,
     content: @Composable (ColumnScope.() -> Unit),
 ) {
-    val surfaceModifier = Modifier.let { modifier ->
+    val surfaceModifier = Modifier.let { base ->
         if (!isSmallScreenSize) {
-            modifier
+            base
+                .widthIn(max = 520.dp)
                 .fillMaxWidth(0.92f)
                 .wrapContentHeight()
         } else {
-            modifier.fillMaxSize()
+            base.fillMaxSize()
         }
     }
     val surfaceShape = MaterialTheme.shapes.let {
         if (isSmallScreenSize) it.extraSmall else it.extraLarge
     }
     UISizeLimit {
-        val contentModifier = Modifier.let {
-            val scrollState = rememberScrollState()
-            it.verticalColumnScrollbar(
+        val scrollState = rememberScrollState()
+        val contentModifier = Modifier
+            .let { if (isSmallScreenSize) it.safeDrawingPadding() else it }
+            .verticalColumnScrollbar(
                 scrollState = scrollState, scrollBarCornerRadius = 12f,
                 scrollBarTrackColor = MaterialTheme.colorScheme.outlineVariant,
                 scrollBarColor = MaterialTheme.colorScheme.outline,
                 showScrollBar = scrollState.canScrollBackward || scrollState.canScrollForward
-            ) then it.verticalScroll(scrollState)
-        }.let { if (isSmallScreenSize) it.padding(1.dp) else it.padding(24.dp) }
+            )
+            .verticalScroll(scrollState)
+            .let {
+                when {
+                    isUltraCompact -> it.padding(horizontal = 12.dp, vertical = 8.dp)
+                    isSmallScreenSize -> it.padding(horizontal = 16.dp, vertical = 12.dp)
+                    else -> it.padding(24.dp)
+                }
+            }
         Surface(
             modifier = surfaceModifier then modifier,
             shape = surfaceShape,

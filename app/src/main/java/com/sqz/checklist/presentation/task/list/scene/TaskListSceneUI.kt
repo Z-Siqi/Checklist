@@ -1,6 +1,5 @@
 package com.sqz.checklist.presentation.task.list.scene
 
-import android.util.Log
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
 import com.sqz.checklist.presentation.task.list.TaskListViewModel
 import com.sqz.checklist.presentation.task.list.scene.item.TaskCardUI
-import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.useNavigationRail
 import kotlinx.coroutines.delay
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.list.TaskList
@@ -107,7 +108,6 @@ fun BoxScope.TaskListSceneUI(
         UndoButton(
             view = view,
             onClick = viewModel::onUndoClick,
-            feedback = feedback,
         )
     } else LaunchedEffect(Unit) {
         viewModel.resetUndoReminder()
@@ -132,7 +132,7 @@ private fun DefaultList(
     val primaryList by listData.primaryList.collectAsState(initial = listOf())
 
     val navBarsPaddingValues = WindowInsets.navigationBars.asPaddingValues().let {
-        if (!isLandscape()) return@let PaddingValues(0.dp)
+        if (!useNavigationRail(288.dp)) return@let PaddingValues(0.dp)
         return@let it
     }
 
@@ -146,7 +146,7 @@ private fun DefaultList(
                 lerp(
                     start = MaterialTheme.colorScheme.onTertiaryContainer,
                     stop = MaterialTheme.colorScheme.outline,
-                    fraction = 0.7f
+                    fraction = 0.35f
                 )
             }
         )
@@ -172,7 +172,7 @@ private fun DefaultList(
                 lerp(
                     start = MaterialTheme.colorScheme.onPrimaryContainer,
                     stop = MaterialTheme.colorScheme.outline,
-                    fraction = 0.78f
+                    fraction = 0.35f
                 )
             }
         )
@@ -196,7 +196,7 @@ private fun DefaultList(
             Spacer(modifier = Modifier.height(listVerticalGap))
         } else defaultListTitleItem(
             text = { stringResource(R.string.todo_tasks) },
-            textColor = { MaterialTheme.colorScheme.outline }
+            textColor = { MaterialTheme.colorScheme.onSurfaceVariant }
         )
         items(
             items = primaryList,
@@ -218,7 +218,6 @@ private fun DefaultList(
             if (it > navH) return@let it
             return@let navH - it
         }
-        Log.i("TEST", navBarsPaddingValues.calculateBottomPadding().toString())
         item { Spacer(modifier = Modifier.height(listBottomGap)) }
     }
 }
@@ -236,7 +235,9 @@ private fun LazyListScope.defaultListTitleItem(
             fontSize = 17.sp,
             fontWeight = FontWeight.ExtraBold,
             color = textColor(),
-            modifier = Modifier.padding(start = 18.dp) then backgroundModifier,
+            modifier = Modifier
+                .padding(start = 18.dp)
+                .semantics { heading() } then backgroundModifier,
         )
     }
 }
@@ -269,7 +270,20 @@ private fun SearchList(
         }
     }
 
-    LazyColumn(state = scrollState) {
+    val navBarsPaddingValues = WindowInsets.navigationBars.asPaddingValues().let {
+        if (!useNavigationRail(288.dp)) return@let PaddingValues(bottom = listVerticalGap)
+        return@let PaddingValues(
+            start = it.calculateLeftPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+            end = it.calculateRightPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+            top = it.calculateTopPadding(),
+            bottom = it.calculateBottomPadding() + listVerticalGap,
+        )
+    }
+
+    LazyColumn(
+        state = scrollState,
+        contentPadding = navBarsPaddingValues,
+    ) {
         item {
             val searchBarHeight: Dp = LocalDensity.current.let { density ->
                 val paddingHeight = 42.dp

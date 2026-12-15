@@ -34,14 +34,12 @@ import chaintech.videoplayer.model.ScreenResize
 import chaintech.videoplayer.model.VideoPlayerConfig
 import chaintech.videoplayer.ui.video.VideoPlayerComposable
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.common.media.openVideoBySystem
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.dialog.ProcessingDialog
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo
 
 /**
@@ -54,7 +52,6 @@ internal fun VideoDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
     view: android.view.View = LocalView.current
 ) {
@@ -108,6 +105,7 @@ private fun VideoCard(videoUri: Uri, context: android.content.Context) {
     }
     OutlinedCard(
         modifier = Modifier
+            .fillMaxWidth()
             .requiredHeightIn(min = 100.dp)
             .height(mediaDialogContentHeight()),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.inverseSurface)
@@ -178,6 +176,5 @@ private fun VideoDetailDialogPreview() {
         ),
         onDismissRequest = {},
         isSmallScreenSize = false,
-        feedback = AndroidEffectFeedback(LocalView.current)
     )
 }

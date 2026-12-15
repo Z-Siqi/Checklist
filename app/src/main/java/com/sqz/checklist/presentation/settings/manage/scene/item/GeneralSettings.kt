@@ -9,7 +9,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -176,7 +175,6 @@ internal fun SettingsManageScope.LanguageSetting(view: View) {
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsManageScope.AboutSetting(view: View) {
     val developerUrl = "https://github.com/Z-Siqi"
@@ -239,7 +237,11 @@ private fun openStore(view: View) {
 }
 
 private fun openUrl(view: View, url: String) {
-    view.context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    })
+    try {
+        view.context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(view.context, R.string.failed_open, Toast.LENGTH_SHORT).show()
+    }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
@@ -40,7 +41,10 @@ fun NavGraphBuilder.settingsScreen(
                 val buttonText = stringResource(
                     if (searchEnabled) R.string.cancel else R.string.search
                 )
-                TextTooltipBox(text = buttonText) {
+                TextTooltipBox(
+                    text = buttonText,
+                    modifier = Modifier.navigationBarsPadding(),
+                ) {
                     FloatingActionButton(onClick = { searchEnabled = !searchEnabled }) {
                         Icon(
                             imageVector = if (searchEnabled) Icons.Filled.Close else Icons.Filled.Search,

@@ -1,22 +1,20 @@
 package com.sqz.checklist.presentation.task.list.scene
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
@@ -44,10 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.unit.CardHeight
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import kotlin.math.min
 
 /** This method expected to be called only within this package and its sub-packages. **/
@@ -94,29 +93,41 @@ internal fun TaskCardScaffold(
     backgroundShape: TaskCardScaffold.BgShape,
     modifier: Modifier,
 ) {
+    val density = LocalDensity.current
+    val bottomRowHeight = maxOf(
+        CardHeight.dp * 0.38f,
+        with(density) { ((14.sp).toPx() * 2.5f).toDp() },
+    )
     TaskCardBackground(
         color = backgroundColor,
         border = backgroundBorder,
         shape = backgroundShape.shape,
         modifier = modifier
     ) {
-        Row(modifier = Modifier, horizontalArrangement = Arrangement.Start) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.Top,
+        ) {
             TaskDescription(
                 description = titleState.text,
                 onOverflowedClick = titleState.onOverflowedClick,
                 onLongClick = titleState.onLongClick,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.weight(1f))
             titleState.titleEndRowButton()
         }
         Row(
-            modifier = Modifier.heightIn(min = CardHeight.dp * 0.38f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(bottomRowHeight),
             verticalAlignment = Alignment.Bottom
         ) {
             TaskSubDescription(
                 text = subTitleState.text,
                 tooltipText = subTitleState.textTooltip,
                 enableTooltip = subTitleState.tooltipEnabled,
+                maxHeightDp = bottomRowHeight,
                 modifier = Modifier.weight(1f)
             )
             subTitleState.subTitleEndRowButtons()
@@ -134,28 +145,31 @@ private fun TaskDescription(
     val twoLinesHeightDp =
         with(LocalDensity.current) { ((21.sp).toPx() * 2.5f).toDp() }
     Card(
-        modifier = modifier
-            .padding(top = 8.dp)
-            .fillMaxWidth(0.75f)
-            .height(IntrinsicSize.Min)
-            .width(IntrinsicSize.Min),
+        modifier = modifier.padding(top = 8.dp),
         colors = CardDefaults.cardColors(Color.Transparent),
     ) {
         var overflowState by remember { mutableStateOf(false) }
-        val clickableModifier = if (overflowState) Modifier.combinedClickable(
+        val interactionSource = remember { MutableInteractionSource() }
+        val clickableModifier = Modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = if (overflowState) LocalIndication.current else null,
             onLongClick = onLongClick,
-            onClick = onOverflowedClick
-        ) else Modifier.pointerInput(Unit) {
-            detectTapGestures(onLongPress = { onLongClick() })
-        }
-        Box(modifier = clickableModifier.height(twoLinesHeightDp)) {
+            onClick = {
+                if (overflowState) onOverflowedClick()
+            },
+        )
+        Box(
+            modifier = clickableModifier
+                .fillMaxWidth()
+                .height(twoLinesHeightDp)
+        ) {
             Text(
                 text = description,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(start = 5.dp),
                 fontSize = 21.sp,
-                lineHeight = 21.sp,
+                lineHeight = 24.sp,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { overflowState = it.hasVisualOverflow },
                 maxLines = 2,
@@ -170,12 +184,12 @@ private fun TaskSubDescription(
     text: String,
     tooltipText: String,
     enableTooltip: Boolean,
+    maxHeightDp: Dp,
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
-    val twoLinesHeightDp = with(density) { ((14.sp).toPx() * 2.5f).toDp() }
     BoxWithConstraints(
-        modifier = modifier.heightIn(max = twoLinesHeightDp),
+        modifier = modifier.heightIn(max = maxHeightDp),
         contentAlignment = Alignment.BottomStart
     ) {
         val measurer = rememberTextMeasurer()
@@ -194,7 +208,7 @@ private fun TaskSubDescription(
             lineHeight = 14.sp / 1.8f
         )
         val maxW = constraints.maxWidth
-        val maxH = min(constraints.maxHeight, with(density) { twoLinesHeightDp.roundToPx() })
+        val maxH = min(constraints.maxHeight, with(density) { maxHeightDp.roundToPx() })
         val fitsNormal = remember(raw, maxW, maxH) {
             val result = measurer.measure(
                 text = AnnotatedString(raw),
@@ -234,6 +248,7 @@ private fun TaskCardBackground(
     modifier: Modifier,
     content: @Composable (ColumnScope.() -> Unit),
 ) {
+    val horizontalPadding = if (isUltraCompactWidth()) 8.dp else 12.dp
     OutlinedCard(
         modifier = modifier,
         colors = CardDefaults.cardColors(color),
@@ -241,7 +256,12 @@ private fun TaskCardBackground(
         shape = shape
     ) {
         Column(
-            modifier = Modifier.padding(bottom = 7.dp, top = 5.dp, start = 12.dp, end = 12.dp),
+            modifier = Modifier.padding(
+                bottom = 7.dp,
+                top = 5.dp,
+                start = horizontalPadding,
+                end = horizontalPadding,
+            ),
             verticalArrangement = Arrangement.Center,
             content = content,
         )

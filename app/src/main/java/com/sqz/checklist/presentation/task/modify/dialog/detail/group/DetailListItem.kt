@@ -40,10 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.presentation.task.modify.dialog.detail.getTypeTextRid
 import com.sqz.checklist.ui.common.TextTooltipBox
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
@@ -56,7 +54,6 @@ internal fun DetailListItem(
     dragMode: Boolean,
     clearFocusState: MutableState<Boolean>,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
 ) {
     val cardModifier = itemContentData.itemModifier.let { modifier ->
         if (!dragMode) {
@@ -68,7 +65,9 @@ internal fun DetailListItem(
         } else modifier.heightIn(min = 32.dp)
     }
     Card(
-        modifier = cardModifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        modifier = cardModifier
+            .widthIn(max = 480.dp)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (itemContentData.isDragging) {
                 MaterialTheme.colorScheme.primaryContainer
@@ -157,7 +156,13 @@ private fun ModifyListItem(
         placeholder = { Text(nullItemDescription) },
         textStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium)
     )
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         TextTooltipBox(textRid = R.string.edit) {
             Button(onClick = onModify) {
                 Icon(
@@ -166,7 +171,6 @@ private fun ModifyListItem(
                 )
             }
         }
-        Spacer(modifier = Modifier.widthIn(max = 8.dp) then Modifier.fillMaxWidth())
         TextTooltipBox(textRid = R.string.delete) {
             Button(onClick = onRemove) {
                 Icon(
@@ -175,7 +179,6 @@ private fun ModifyListItem(
                 )
             }
         }
-        Spacer(modifier = Modifier.widthIn(max = 4.dp) then Modifier.fillMaxWidth())
     }
 }
 
@@ -223,6 +226,5 @@ private fun DetailListItemPreview() {
         dragMode = false,
         clearFocusState = remember { mutableStateOf(false) },
         isSmallScreenSize = false,
-        feedback = AndroidEffectFeedback(androidx.compose.ui.platform.LocalView.current)
     )
 }

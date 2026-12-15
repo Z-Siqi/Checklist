@@ -12,12 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.MainLayoutNav
 import com.sqz.checklist.assembly.settings.SettingsAssembly
 import com.sqz.checklist.ui.nav.RootNavRoute
+import com.sqz.checklist.ui.theme.UISizeLimit
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -64,14 +66,13 @@ fun TopBarExtendedMenu(
         expanded = state.value,
         onDismissRequest = { state.value = false },
         menuItem = dropList,
-        view = view,
         modifier = modifier
     )
 }
 
 @Composable
 private fun MenuLayout(
-    expanded: Boolean, onDismissRequest: () -> Unit, menuItem: List<MenuItem>, view: View,
+    expanded: Boolean, onDismissRequest: () -> Unit, menuItem: List<MenuItem>,
     modifier: Modifier = Modifier,
 ) = Row(
     modifier = modifier
@@ -85,14 +86,22 @@ private fun MenuLayout(
             onDismissRequest = onDismissRequest,
             modifier = modifier
         ) {
-            menuItem.forEach {
-                DropdownMenuItem(
-                    onClick = {
-                        it.onClick()
-                        onDismissRequest()
-                    },
-                    text = { Text(text = it.name) }
-                )
+            UISizeLimit {
+                menuItem.forEach {
+                    DropdownMenuItem(
+                        onClick = {
+                            it.onClick()
+                            onDismissRequest()
+                        },
+                        text = {
+                            Text(
+                                text = it.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    )
+                }
             }
         }
     }

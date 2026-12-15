@@ -17,13 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.byValue
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -62,24 +60,22 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.sqz.checklist.R
 import com.sqz.checklist.common.device.isResourceReadyForHighPerformance
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.unit.pxToDp
-import com.sqz.checklist.ui.common.unit.toDp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.model.Platform
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppTypeStateBoard(
     view: android.view.View,
@@ -88,7 +84,6 @@ internal fun AppTypeStateBoard(
     fromPlatform: Platform?,
     onStateChange: (TaskModify.Detail.TypeState.Application) -> Unit,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
 ) {
     val supportedPlatform = fromPlatform == Platform.Android
     var localAppInfoList by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
@@ -121,7 +116,6 @@ internal fun AppTypeStateBoard(
             SearchBar(
                 searchQuery = searchQuery,
                 clearFocusState = clearFocusState,
-                feedback = feedback,
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
@@ -169,12 +163,10 @@ private suspend fun getAppList(context: Context) = withContext(Dispatchers.IO) {
     return@withContext toMap
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchBar(
     searchQuery: MutableState<String?>,
     clearFocusState: MutableState<Boolean>,
-    feedback: EffectFeedback,
 ) = Row(modifier = Modifier.animateContentSize()) {
     val focus = LocalFocusManager.current
     if (searchQuery.value == null) {
@@ -247,8 +239,12 @@ private fun InstalledAppList(
 ) {
     val windowSize = LocalWindowInfo.current.containerSize
     val heightLimit = windowSize.height.pxToDp().let {
-        if (isSmallScreenSize) it else (it / 3.8f).let { dvd ->
-            if (dvd < 200.dp) 210.dp else dvd
+        when {
+            isSmallScreenSize && it < 360.dp -> (it * 0.52f).coerceAtLeast(100.dp)
+            isSmallScreenSize -> it
+            else -> (it / 3.8f).let { dvd ->
+                if (dvd < 200.dp) 210.dp else dvd
+            }
         }
     }
     var rememberIcon by remember { mutableStateOf(mapOf<String, Drawable>()) }
@@ -309,50 +305,48 @@ private fun AppListItem(
     appIcon: Drawable?,
     selected: Boolean,
 ) = TextTooltipBox(text = appName + "\n\n" + appPackage) {
-    val windowSize = LocalWindowInfo.current.containerSize
     val titleStyle = MaterialTheme.typography.bodyLarge
-    val smallStyle = MaterialTheme.typography.bodySmall.copy(lineHeight = TextUnit.Unspecified)
-    val itemMaxHeight = (10.dp).let {
-        val smallStyleH = smallStyle.fontSize.toDp() * 2
-        val totalH = it + titleStyle.fontSize.toDp() + smallStyleH
-        if (100.dp < totalH) 100.dp else totalH
-    }
+    val smallStyle = MaterialTheme.typography.bodySmall
     Card(
         onClick = { onClick(appPackage) },
         modifier = Modifier
-            .height(itemMaxHeight)
-            .fillMaxWidth(),
+            .heightIn(min = 60.dp)
+            .fillMaxWidth()
+            .semantics { this.selected = selected },
         colors = CardDefaults.cardColors(Color.Transparent),
         shape = ShapeDefaults.Small,
         border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
     ) {
-        val imgSizeModifier = (windowSize.width.pxToDp() / 1.168f).let {
-            val size = if (it > 50.dp) 50.dp else it
-            Modifier.sizeIn(maxHeight = size, maxWidth = size) then Modifier.fillMaxSize()
-        }
-        Row(modifier = Modifier.padding(5.dp)) {
+        val imgSizeModifier = Modifier.size(44.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (appIcon != null) Image(
-                painter = remember { BitmapPainter(appIcon.toBitmap().asImageBitmap()) },
-                contentDescription = stringResource(R.string.app_icon),
+                painter = remember(appIcon) { BitmapPainter(appIcon.toBitmap().asImageBitmap()) },
+                contentDescription = null,
                 modifier = imgSizeModifier
             ) else Image(
                 imageVector = Icons.Default.Info,
-                contentDescription = stringResource(R.string.app_icon),
+                contentDescription = null,
                 modifier = imgSizeModifier
             )
-            Spacer(modifier = Modifier.width(4.dp))
-            Column {
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = appName, style = titleStyle, maxLines = 1,
+                    text = appName,
+                    style = titleStyle,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = appPackage, style = smallStyle,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = smallStyle.fontSize / 2,
-                        maxFontSize = smallStyle.fontSize,
-                    ),
-                    maxLines = 2, overflow = TextOverflow.MiddleEllipsis,
+                    text = appPackage,
+                    style = smallStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.MiddleEllipsis,
                 )
             }
         }
@@ -388,7 +382,7 @@ private fun LoadingCardContent(
             text = text,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
-            style = textStyle.copy(color = MaterialTheme.colorScheme.outline)
+            style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
         )
     }
 }

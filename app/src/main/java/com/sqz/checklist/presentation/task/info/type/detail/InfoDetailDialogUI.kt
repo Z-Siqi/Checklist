@@ -3,12 +3,8 @@ package com.sqz.checklist.presentation.task.info.type.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,11 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDp
-import com.sqz.checklist.ui.common.unit.pxToDpInt
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo
 
@@ -55,7 +51,6 @@ fun InfoDetailDialogUI(
                 onSelected = { selectedIndex.value = it },
                 onDismissRequest = onDismissRequest,
                 isSmallScreenSize = isSmallScreenSize,
-                feedback = feedback,
                 modifier = modifier,
             )
         } else {
@@ -83,7 +78,6 @@ private fun InfoDetailDialog(
             detail = detail,
             onDismissRequest = onDismissRequest,
             isSmallScreenSize = isSmallScreenSize,
-            feedback = feedback,
             modifier = modifier,
         )
 
@@ -91,7 +85,6 @@ private fun InfoDetailDialog(
             detail = detail,
             onDismissRequest = onDismissRequest,
             isSmallScreenSize = isSmallScreenSize,
-            feedback = feedback,
             modifier = modifier,
             view = LocalView.current,
         )
@@ -100,7 +93,6 @@ private fun InfoDetailDialog(
             detail = detail,
             onDismissRequest = onDismissRequest,
             isSmallScreenSize = isSmallScreenSize,
-            feedback = feedback,
             modifier = modifier,
             view = LocalView.current,
         )
@@ -118,7 +110,6 @@ private fun InfoDetailDialog(
             detail = detail,
             onDismissRequest = onDismissRequest,
             isSmallScreenSize = isSmallScreenSize,
-            feedback = feedback,
             modifier = modifier,
             view = LocalView.current,
         )
@@ -127,7 +118,6 @@ private fun InfoDetailDialog(
             detail = detail,
             onDismissRequest = onDismissRequest,
             isSmallScreenSize = isSmallScreenSize,
-            feedback = feedback,
             modifier = modifier,
             view = LocalView.current,
         )
@@ -135,26 +125,26 @@ private fun InfoDetailDialog(
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun InfoDetailDialogTitle(
     detailTitle: String,
     detailDescription: String?,
 ) = AdaptiveTieredFlowLayout(
     mergeWhenPossible = true,
-    sectionGap = 3.dp,
+    sectionGap = 4.dp,
     topContent = {
-        val windowSize = LocalWindowInfo.current.containerSize
-        val titleStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+        val baseStyle = if (isUltraCompactWidth() || isUltraShortWindow()) {
+            MaterialTheme.typography.titleMedium
+        } else {
+            MaterialTheme.typography.headlineSmall
+        }
+        val titleStyle = baseStyle.copy(fontWeight = FontWeight.Bold)
         Text(
             text = detailTitle,
             style = titleStyle,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .requiredWidthIn(max = (windowSize.width.pxToDpInt() / 2.1).dp)
-                .requiredHeightIn(max = (windowSize.height.pxToDp() / 5)),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = titleStyle.fontSize)
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         if (!detailDescription.isNullOrEmpty()) {
             Spacer(Modifier.width(4.dp))
@@ -169,9 +159,10 @@ internal fun InfoDetailDialogTitle(
                         MaterialTheme.colorScheme.surfaceVariant,
                         RoundedCornerShape(12.dp)
                     )
-                    .padding(5.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

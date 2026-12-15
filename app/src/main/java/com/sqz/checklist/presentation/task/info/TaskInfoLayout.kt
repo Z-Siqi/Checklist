@@ -42,14 +42,12 @@ fun TaskInfoLayout(
                 onPinChange = { viewModel.onPinChange() },
                 description = it.task.description,
                 onDismissRequest = viewModel::clearTaskInfo,
-                feedback = feedback,
                 modifier = modifier
             )
         } else {
             InfoTaskDialogUI(
                 description = it.task.description,
                 onDismissRequest = viewModel::clearTaskInfo,
-                feedback = feedback,
                 modifier = modifier
             )
         }
@@ -74,7 +72,6 @@ fun TaskInfoLayout(
                 onPinChange = { viewModel.onPinChange() },
                 description = it.task.description,
                 onDismissRequest = viewModel::clearTaskInfo,
-                feedback = feedback,
                 modifier = modifier
             )
         } else {
@@ -83,7 +80,6 @@ fun TaskInfoLayout(
                 onDetailClick = { isDialogSwitched = true },
                 description = it.task.description,
                 onDismissRequest = viewModel::clearTaskInfo,
-                feedback = feedback,
                 modifier = modifier
             )
         }

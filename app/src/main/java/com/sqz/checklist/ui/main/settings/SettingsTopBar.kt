@@ -14,11 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.lerp
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +42,14 @@ internal fun SettingsTopBar(
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
     TopAppBar(
-        title = { Text(text = stringResource(R.string.settings)) },
+        title = {
+            Text(
+                text = stringResource(R.string.settings),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        expandedHeight = if (isUltraShortWindow()) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
         modifier = modifier.shadow(
             elevation = 1.dp,
             ambientColor = MaterialTheme.colorScheme.primaryContainer

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.presentation.task.list.scene.SwipeDismissScaffold
 import com.sqz.checklist.presentation.task.list.scene.TaskCardScaffold
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.list.TaskList
 import sqz.checklist.task.api.list.model.TaskItemModel
@@ -22,8 +23,9 @@ fun TaskCardUI(
 ) {
     val taskCardDefaultState = TaskCardDefaultState(
         task = task,
-        feedback = feedback,
     )
+    val isUltraCompact = isUltraCompactWidth()
+    val cardHorizontalPadding = if (isUltraCompact) 6.dp else 12.dp
     SwipeDismissScaffold(
         swipeEnabled = true,
         frontContent = {
@@ -32,7 +34,7 @@ fun TaskCardUI(
                     task = task,
                     taskCardDefaultState = taskCardDefaultState,
                     feedback = feedback,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = cardHorizontalPadding, vertical = 4.dp)
                 )
 
                 TaskList.ListType.Pinned -> PinnedTaskCard(
@@ -40,7 +42,7 @@ fun TaskCardUI(
                     taskCardDefaultState = taskCardDefaultState,
                     backgroundShape = fromList.toBgShape(task),
                     feedback = feedback,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = cardHorizontalPadding, vertical = 4.dp)
                 )
 
                 TaskList.ListType.Reminded -> RemindedTaskCard(
@@ -48,7 +50,7 @@ fun TaskCardUI(
                     taskCardDefaultState = taskCardDefaultState,
                     backgroundShape = fromList.toBgShape(task),
                     feedback = feedback,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = cardHorizontalPadding, vertical = 4.dp)
                 )
             }
         },
@@ -66,7 +68,7 @@ fun TaskCardUI(
             }
             TaskSwipeBgCard(
                 state = itemState,
-                horizontalPaddingValue = 14.dp,
+                horizontalPaddingValue = if (isUltraCompact) 8.dp else 14.dp,
                 shape = bgShape.shape
             )
         },

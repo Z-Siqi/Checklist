@@ -1,6 +1,5 @@
 package com.sqz.checklist.presentation.task.list.scene.item
 
-import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -10,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import com.sqz.checklist.R
 import com.sqz.checklist.presentation.task.list.scene.TaskCardScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
@@ -40,7 +41,6 @@ internal fun DefaultTaskCard(
         PinButton(
             onClick = task::onPinRequest,
             isPinned = task.taskViewData.task.isPin,
-            feedback = feedback
         )
     }
     val subTitleState = TaskCardScaffold.SubTitleState(
@@ -61,11 +61,14 @@ internal fun DefaultTaskCard(
 private fun PinButton(
     onClick: () -> Unit,
     isPinned: Boolean,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
-) = TextTooltipBox(R.string.pin, modifier = modifier.requiredSizeIn(minWidth = 30.dp)) {
+) = TextTooltipBox(R.string.pin, modifier = modifier) {
     IconButton(
-        modifier = Modifier.rotate(40f),
+        modifier = Modifier
+            .rotate(40f)
+            .semantics {
+                toggleableState = if (isPinned) ToggleableState.On else ToggleableState.Off
+            },
         onClick = {
             onClick()
         }

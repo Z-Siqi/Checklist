@@ -1,15 +1,14 @@
 package com.sqz.checklist.presentation.task.modify.dialog.detail.group
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedToggleButton
@@ -29,16 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.presentation.task.modify.dialog.detail.DetailModifyDialogScaffold
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDp
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.modify.TaskModify.Detail
 
 @Composable
@@ -54,7 +52,6 @@ fun ModifyDetailListDialogUI(
     onItemMoved: (fromIndex: Int, toIndex: Int) -> Unit,
     onItemRemove: (index: Int) -> Unit,
     detailState: List<Detail.UIState>,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
 ) {
     val isSmallScreenSize = isSmallScreenSizeForDialog()
@@ -79,7 +76,6 @@ fun ModifyDetailListDialogUI(
             detailState = detailState,
             onListItemSelect = onListItemSelect,
             isSmallScreenSize = isSmallScreenSize,
-            feedback = feedback
         )
         Spacer(modifier = Modifier.height(if (isSmallScreenSize) 8.dp else 15.dp))
         FuncButtons(
@@ -115,12 +111,15 @@ private fun DetailList(
     onItemRemove: (index: Int) -> Unit,
     detailState: List<Detail.UIState>,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
 ) {
     val windowSize = LocalWindowInfo.current.containerSize
     val heightLimit = windowSize.height.pxToDp().let {
-        if (isSmallScreenSize) it else (it / 3f).let { dvd ->
-            if (dvd < 200.dp) 210.dp else dvd
+        when {
+            isSmallScreenSize && it < 360.dp -> (it * 0.52f).coerceAtLeast(100.dp)
+            isSmallScreenSize -> it
+            else -> (it / 3f).let { dvd ->
+                if (dvd < 200.dp) 210.dp else dvd
+            }
         }
     }
     Card(
@@ -143,52 +142,70 @@ private fun DetailList(
                 dragMode = dragMode,
                 clearFocusState = clearFocusState,
                 isSmallScreenSize = isSmallScreenSize,
-                feedback = feedback
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FuncButtons(
     allowAddToList: Boolean,
     onAddClick: () -> Unit,
     onDragClick: (Boolean) -> Unit,
     dragState: Boolean,
-) = Row {
-    Spacer(modifier = Modifier.weight(0.01f))
-    OutlinedToggleButton(
-        checked = dragState,
-        onCheckedChange = onDragClick,
-        modifier = Modifier.weight(1.168f)
-    ) {
-        Text(text = stringResource(R.string.sort))
+) {
+    val compactPadding = if (isUltraCompactWidth()) {
+        PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+    } else {
+        ButtonDefaults.ContentPadding
     }
-    Spacer(modifier = Modifier.weight(0.1f))
-    OutlinedButton(
-        onClick = onAddClick,
-        modifier = Modifier.weight(1.618f),
-        enabled = allowAddToList
-    ) {
-        Text(text = stringResource(R.string.add))
+    Row {
+        Spacer(modifier = Modifier.weight(0.01f))
+        OutlinedToggleButton(
+            checked = dragState,
+            onCheckedChange = onDragClick,
+            modifier = Modifier.weight(1.168f),
+            contentPadding = compactPadding,
+        ) {
+            Text(
+                text = stringResource(R.string.sort),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.weight(0.1f))
+        OutlinedButton(
+            onClick = onAddClick,
+            modifier = Modifier.weight(1.618f),
+            contentPadding = compactPadding,
+            enabled = allowAddToList
+        ) {
+            Text(
+                text = stringResource(R.string.add),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.weight(0.01f))
     }
-    Spacer(modifier = Modifier.weight(0.01f))
 }
 
 @Composable
 private fun ThisTitle() {
-    val windowSize = LocalWindowInfo.current.containerSize
-    val titleStyle = MaterialTheme.typography.headlineSmall.copy(
-        fontWeight = FontWeight.Bold, lineHeight = TextUnit.Unspecified
+    val baseStyle = if (isUltraCompactWidth() || isUltraShortWindow()) {
+        MaterialTheme.typography.titleMedium
+    } else {
+        MaterialTheme.typography.headlineSmall
+    }
+    val titleStyle = baseStyle.copy(
+        fontWeight = FontWeight.Bold
     )
     Text(
         text = stringResource(R.string.detail_list),
         style = titleStyle,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.requiredHeightIn(max = (windowSize.height.pxToDp() / 5)),
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = titleStyle.fontSize)
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -206,6 +223,8 @@ private fun ThisDialogFuncButton(
         TextButton(onClick = onDismiss) {
             Text(
                 text = stringResource(dismissTextRid),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -213,6 +232,8 @@ private fun ThisDialogFuncButton(
     TextButton(onClick = onConfirm) {
         Text(
             text = stringResource(R.string.confirm),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -239,7 +260,6 @@ private fun ModifyDetailListDialogUIPreview() {
             onDescriptionChanged = { _, _ -> },
             onItemMoved = { _, _ -> },
             onItemRemove = {},
-            feedback = AndroidEffectFeedback(androidx.compose.ui.platform.LocalView.current),
             detailState = detailState,
         )
     }

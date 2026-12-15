@@ -42,8 +42,8 @@ import kotlinx.coroutines.flow.first
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.data.database.repository.history.TaskHistoryRepository
 import sqz.checklist.data.database.repository.history.TaskHistoryRepositoryFake
-import sqz.checklist.data.database.repository.reminder.TaskReminderRepository
 import sqz.checklist.history.api.task.TaskHistory
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun TaskHistoryLayout(
@@ -67,7 +67,7 @@ fun TaskHistoryLayout(
                 if (it) LoadingState(modifier = Modifier.fillMaxSize())
             }
             if (!showLoading) LaunchedEffect(Unit) {
-                delay(168)
+                delay(168.milliseconds)
                 showLoading = true
             }
         } else {
@@ -88,17 +88,15 @@ fun TaskHistoryLayout(
                 val delAll = TaskHistoryViewModel.SecondConfirmationState.DeleteAll
                 viewModel.onSecondConfirmation(delAll, context)
             },
-            feedback = feedback,
         )
 
         TaskHistoryViewModel.SecondConfirmationState.RedoAll -> DoAllWarnDialogUI(
-            warnType = WarnType.DeleteAll,
+            warnType = WarnType.RedoAll,
             onDismissRequest = { viewModel.onSecondConfirmation(null, context) },
             onConfirmRequest = {
                 val redoAll = TaskHistoryViewModel.SecondConfirmationState.RedoAll
                 viewModel.onSecondConfirmation(redoAll, context)
             },
-            feedback = feedback,
         )
 
         null -> {}
@@ -145,7 +143,7 @@ private fun EmptyListText(modifier: Modifier = Modifier) {
             text = stringResource(R.string.nothing_here),
             fontWeight = FontWeight.Medium,
             fontSize = 24.sp,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -166,10 +164,10 @@ private fun LoadingState(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.loading),
             autoSize = TextAutoSize.StepBased(
-                minFontSize = 5.sp, maxFontSize = titleStyle.fontSize
+                minFontSize = 12.sp, maxFontSize = titleStyle.fontSize
             ),
             maxLines = 1,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = titleStyle,
         )
     }

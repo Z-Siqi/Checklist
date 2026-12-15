@@ -6,13 +6,15 @@
     <string name="add">添加</string>
     <string name="next">下一步</string>
     <string name="back">返回</string>
-    <string name="dismiss">禁用</string>
+    <string name="dismiss">关闭</string>
     <string name="confirm">确认</string>
     <string name="warning">注意</string>
     <string name="cancel">取消</string>
     <string name="delete">删除</string>
     <string name="disable">禁用</string>
     <string name="sort">排序</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
     <string name="text">文本</string>
     <string name="url">网址</string>
     <string name="open">打开</string>
@@ -59,7 +61,7 @@
     <string name="search">搜索</string>
     <string name="create_as_pin">创建为固定的任务</string>
     <string name="create_with_reminder">创建任务后添加提醒</string>
-    <string name="task_is_created">任务已创建，点击禁用不会影响刚创建的任务</string>
+    <string name="task_is_created">任务已创建，点击关闭不会影响刚创建的任务</string>
     <string name="detail">详情内容</string>
     <string name="add_detail">添加详情内容</string>
     <string name="create_task_detail">创建任务详情</string>
@@ -74,7 +76,7 @@
     <string name="failed_found_package">找不到保存的应用包名!</string>
     <string name="picture">图片</string>
     <string name="select_picture">选择图片</string>
-    <string name="select_new_picture">选择一个新选择图片</string>
+    <string name="select_new_picture">选择一张新图片</string>
     <string name="picture_size_limit">图片大小不能超过 50MB!</string>
     <string name="detail_file_not_found">由于文件未找到，无法将详情内容添加到任务!</string>
     <string name="failed_add_picture">添加图片失败!</string>

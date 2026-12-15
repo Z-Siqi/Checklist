@@ -21,9 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,12 +52,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,9 +70,9 @@ import com.sqz.checklist.common.storage.ExportTaskDatabase
 import com.sqz.checklist.common.storage.IOdbState
 import com.sqz.checklist.common.storage.ImportTaskDatabase
 import sqz.checklist.data.preferences.PreferencesInCache
-import com.sqz.checklist.ui.common.unit.navBarsBottomDp
-import com.sqz.checklist.ui.common.unit.pxToDpInt
 import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
+import com.sqz.checklist.ui.theme.UISizeLimit
 
 /**
  * Backup & Restore layout
@@ -84,7 +87,6 @@ fun BackupAndRestoreLayout(
     val audioManager = view.context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val cache = PreferencesInCache(view.context)
 
-    val localConfig = LocalWindowInfo.current.containerSize
     val safePaddingForFullscreen = if (isLandscape()) modifier.padding(
         start = WindowInsets.displayCutout.asPaddingValues()
             .calculateLeftPadding(LocalLayoutDirection.current),
@@ -120,8 +122,6 @@ fun BackupAndRestoreLayout(
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp)
         ) {
-            val density = LocalDensity.current
-            var parentHeight by remember { mutableStateOf(1.dp) }
             list.forEach { index ->
                 SegmentedButton(
                     selected = index.index == mode,
@@ -131,18 +131,13 @@ fun BackupAndRestoreLayout(
                     shape = SegmentedButtonDefaults.itemShape(
                         index = index.index, count = list.size
                     ),
-                    modifier = modifier.heightIn(min = 42.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(
                         text = index.string,
-                        modifier.heightIn(
-                            min = parentHeight
-                        ) then modifier.onGloballyPositioned { layoutCoordinates ->
-                            val heightPx = layoutCoordinates.size.height
-                            (with(density) { heightPx.toDp() }).let {
-                                if (it > parentHeight) parentHeight = it
-                            }
-                        }
+                        maxLines = 2,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -168,14 +163,26 @@ fun BackupAndRestoreLayout(
 
     val backupOption: @Composable ColumnScope.() -> Unit = {
         var option by remember { mutableStateOf(cache.backupSettings()) }
-        Row(modifier.padding(8.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = option,
+                    role = Role.Switch,
+                    onValueChange = { option = cache.backupSettings(it) },
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
-                stringResource(R.string.backup_app_settings),
-                modifier.align(Alignment.CenterVertically), fontWeight = FontWeight.Medium,
-                fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface,
+                text = stringResource(R.string.backup_app_settings),
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(modifier.weight(1f))
-            Switch(checked = option, onCheckedChange = { option = cache.backupSettings(it) })
+            Switch(checked = option, onCheckedChange = null)
         }
     }
 
@@ -269,64 +276,90 @@ fun BackupAndRestoreLayout(
 
     val restoreOption: @Composable ColumnScope.() -> Unit = {
         var option by remember { mutableStateOf(cache.restoreSettings()) }
-        Row(modifier.padding(8.dp)) {
-            Column(modifier.align(Alignment.CenterVertically)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = option,
+                    role = Role.Switch,
+                    onValueChange = { option = cache.restoreSettings(it) },
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    stringResource(R.string.restore_settings),
-                    fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
+                    text = stringResource(R.string.restore_settings),
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    stringResource(R.string.restore_settings_describe),
-                    modifier.widthIn(max = (localConfig.width.pxToDpInt() / 1.5).dp),
-                    fontSize = 12.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.outline,
-                    fontWeight = FontWeight.Medium
+                    text = stringResource(R.string.restore_settings_describe),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium,
                 )
             }
-            Spacer(modifier.weight(1f))
-            Switch(checked = option, onCheckedChange = { option = cache.restoreSettings(it) })
+            Switch(checked = option, onCheckedChange = null)
         }
     }
 
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         val cardModifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 220.dp)
+            .heightIn(min = if (isUltraShortWindow()) 140.dp else 220.dp)
             .padding(top = 8.dp, bottom = 12.dp, start = 16.dp, end = 16.dp)
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()) then safePaddingForFullscreen,
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()) then safePaddingForFullscreen,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-            TitleText(
-                text = stringResource(R.string.backup),
-                modifier = Modifier.align(Alignment.Start)
-            )
-            OutlinedCard(
-                modifier = cardModifier,
-                content = backupCardLayout
-            )
-            OutlinedCard(
-                modifier = modifier.padding(16.dp, 1.dp, 16.dp, 24.dp),
-                content = backupOption
-            )
-            HorizontalDivider(modifier = Modifier.padding(start = 16.dp, end = 16.dp))
-            TitleText(
-                text = stringResource(R.string.restore),
-                modifier = Modifier.align(Alignment.Start)
-            )
-            OutlinedCard(
-                modifier = cardModifier,
-                content = restoreCardLayout
-            )
-            OutlinedCard(
-                modifier = modifier.padding(16.dp, 1.dp, 16.dp, 16.dp),
-                content = restoreOption
-            )
-            Spacer(modifier = modifier.height(navBarsBottomDp()))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TitleText(
+                    text = stringResource(R.string.backup),
+                    modifier = Modifier.align(Alignment.Start)
+                )
+                OutlinedCard(
+                    modifier = cardModifier,
+                    content = backupCardLayout
+                )
+                OutlinedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp, 1.dp, 16.dp, 24.dp),
+                    content = backupOption
+                )
+                HorizontalDivider(modifier = Modifier.padding(start = 16.dp, end = 16.dp))
+                TitleText(
+                    text = stringResource(R.string.restore),
+                    modifier = Modifier.align(Alignment.Start)
+                )
+                OutlinedCard(
+                    modifier = cardModifier,
+                    content = restoreCardLayout
+                )
+                OutlinedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp, 1.dp, 16.dp, 16.dp),
+                    content = restoreOption
+                )
+                Spacer(modifier = Modifier.height(10.dp + navBarBottomPadding))
+            }
         }
     }
 }
@@ -339,7 +372,9 @@ private data class ListData(
 @Composable
 private fun TitleText(text: String, modifier: Modifier = Modifier) = Text(
     text = text,
-    modifier = Modifier.padding(start = 17.dp, top = 12.dp) then modifier,
+    modifier = Modifier
+        .padding(start = 17.dp, top = 12.dp)
+        .semantics { heading() } then modifier,
     color = MaterialTheme.colorScheme.tertiary,
     fontWeight = FontWeight.Bold,
     fontSize = 17.sp
@@ -348,15 +383,17 @@ private fun TitleText(text: String, modifier: Modifier = Modifier) = Text(
 @Composable
 private fun ProcessingDialog(loading: Int) {
     AlertDialog(onDismissRequest = {}, confirmButton = {}, text = {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.padding(8.dp))
-            CircularProgressIndicator()
-            Spacer(modifier = Modifier.padding(5.dp))
-            Text("$loading %")
-            Text(stringResource(R.string.processing))
+        UISizeLimit {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.padding(8.dp))
+                CircularProgressIndicator()
+                Spacer(modifier = Modifier.padding(5.dp))
+                Text("$loading %")
+                Text(stringResource(R.string.processing))
+            }
         }
     })
 }

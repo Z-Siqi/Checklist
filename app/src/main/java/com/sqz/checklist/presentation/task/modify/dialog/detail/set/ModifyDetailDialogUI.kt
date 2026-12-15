@@ -7,62 +7,62 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ShapeDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sqz.checklist.R
@@ -74,13 +74,15 @@ import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.TieredFlowAlignment
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
-import com.sqz.checklist.ui.common.unit.pxToDp
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDpInt
+import com.sqz.checklist.ui.theme.UISizeLimit
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.data.database.TaskDetailType
-import sqz.checklist.model.Platform
 import sqz.checklist.data.database.repository.task.TaskRepositoryFake
 import sqz.checklist.data.storage.manager.StorageManagerFake
+import sqz.checklist.model.Platform
 import sqz.checklist.task.api.modify.TaskModify
 
 @Composable
@@ -121,7 +123,6 @@ fun ModifyDetailDialogUI(
             onRemove = onRemove,
             onSelectChange = onSelectChange,
             detailType = detailUIState.typeState,
-            feedback = feedback,
         )
         Spacer(modifier = Modifier.height(if (isSmallScreenSize) 4.dp else 8.dp))
         TypeInfoModifyBoard(
@@ -175,7 +176,6 @@ private fun TypeInfoModifyBoard(
         fromPlatform = Platform.Android, //TODO: imp this
         onStateChange = onTypeStateChange,
         isSmallScreenSize = isSmallScreenSize,
-        feedback = feedback,
     )
 
     is TaskModify.Detail.TypeState.Picture -> PictureTypeCard(
@@ -237,100 +237,122 @@ private fun EmptyTypeStateCard(
             },
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
-            style = textStyle.copy(color = MaterialTheme.colorScheme.outline)
+            style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DetailTypeMenu(
     onRemove: () -> Unit,
     onSelectChange: (TaskDetailType) -> Unit,
     detailType: TaskModify.Detail.TypeState?,
-    feedback: EffectFeedback,
-) = Row {
-    Spacer(modifier = Modifier.weight(1f))
-    BoxWithConstraints {
-        var menuExpanded by remember { mutableStateOf(false) }
-        val mWidth = maxWidth
-        Column {
-            val density = LocalDensity.current
-            var parentWidthDp by remember { mutableStateOf(0.dp) }
-            OutlinedButton(
-                onClick = {
-                    menuExpanded = !menuExpanded
-                },
-                modifier = Modifier
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    )
-                    .widthIn(min = mWidth / 1.618f)
-                    .onGloballyPositioned { layoutCoordinates ->
-                        val widthPx = layoutCoordinates.size.width
-                        parentWidthDp = with(density) { widthPx.toDp() }
-                    },
-                enabled = true,
-            ) {
-                val typeTextRid: Int =
+) {
+    val isUltraCompact = isUltraCompactWidth()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (isUltraCompact) 6.dp else 8.dp, Alignment.End),
+    ) {
+        BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
+            var menuExpanded by remember { mutableStateOf(false) }
+            val mWidth = maxWidth
+            Column {
+                val density = LocalDensity.current
+                var parentWidthDp by remember { mutableStateOf(0.dp) }
+                val typeText = stringResource(
                     getTypeTextRid(detailType) ?: R.string.click_select_detail_type
-                Text(
-                    text = stringResource(typeTextRid),
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 5.sp, maxFontSize = LocalTextStyle.current.fontSize
-                    ),
-                    maxLines = 1
                 )
-                Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
-            }
-            val focusManager = LocalFocusManager.current
-            DropdownMenuPopup(
-                modifier = Modifier
-                    .widthIn(min = parentWidthDp)
-                    .clip(ShapeDefaults.Large),
-                expanded = menuExpanded,
-                onDismissRequest = {
-                    menuExpanded = false
-                    focusManager.clearFocus()
-                }
-            ) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
-                    TaskDetailType.entries.fastForEach {
-                        val textRid = when (it) {
-                            TaskDetailType.Text -> R.string.text
-                            TaskDetailType.URL -> R.string.url
-                            TaskDetailType.Application -> R.string.application
-                            TaskDetailType.Picture -> R.string.picture
-                            TaskDetailType.Video -> R.string.video
-                            TaskDetailType.Audio -> R.string.audio
-                        }
-                        DropdownMenuItem(
-                            onClick = {
-                                onSelectChange(it)
-                                focusManager.clearFocus()
-                                menuExpanded = false
+                var isTypeTextOverflowed by remember(typeText) { mutableStateOf(false) }
+                TextTooltipBox(
+                    text = typeText,
+                    enable = isTypeTextOverflowed,
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            menuExpanded = !menuExpanded
+                        },
+                        modifier = Modifier
+                            .animateContentSize(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                )
+                            )
+                            .widthIn(min = mWidth / 1.618f)
+                            .onGloballyPositioned { layoutCoordinates ->
+                                val widthPx = layoutCoordinates.size.width
+                                parentWidthDp = with(density) { widthPx.toDp() }
                             },
-                            text = { Text(text = stringResource(textRid)) },
+                        contentPadding = if (isUltraCompact) {
+                            PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        } else {
+                            ButtonDefaults.ContentPadding
+                        },
+                        enabled = true,
+                    ) {
+                        Text(
+                            text = typeText,
+                            modifier = Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { isTypeTextOverflowed = it.hasVisualOverflow },
                         )
+                        Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
+                    }
+                }
+                val focusManager = LocalFocusManager.current
+                DropdownMenuPopup(
+                    modifier = Modifier
+                        .widthIn(min = parentWidthDp)
+                        .clip(ShapeDefaults.Large),
+                    expanded = menuExpanded,
+                    onDismissRequest = {
+                        menuExpanded = false
+                        focusManager.clearFocus()
+                    }
+                ) {
+                    UISizeLimit {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                            DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+                                TaskDetailType.entries.fastForEach {
+                                    val textRid = when (it) {
+                                        TaskDetailType.Text -> R.string.text
+                                        TaskDetailType.URL -> R.string.url
+                                        TaskDetailType.Application -> R.string.application
+                                        TaskDetailType.Picture -> R.string.picture
+                                        TaskDetailType.Video -> R.string.video
+                                        TaskDetailType.Audio -> R.string.audio
+                                    }
+                                    DropdownMenuItem(
+                                        onClick = {
+                                            onSelectChange(it)
+                                            focusManager.clearFocus()
+                                            menuExpanded = false
+                                        },
+                                        text = { Text(text = stringResource(textRid)) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-    }
-    TextTooltipBox(textRid = R.string.delete) {
-        FilledTonalIconButton(onClick = { onRemove() }) {
-            Icon(
-                painter = painterResource(R.drawable.delete),
-                contentDescription = stringResource(R.string.delete)
-            )
+        TextTooltipBox(textRid = R.string.delete) {
+            FilledTonalIconButton(
+                onClick = { onRemove() },
+                modifier = Modifier.requiredSize(40.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.delete),
+                    contentDescription = stringResource(R.string.delete)
+                )
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThisDialogTitle(
     itemDescription: String?,
@@ -339,22 +361,23 @@ private fun ThisDialogTitle(
     mergeWhenPossible = true,
     sectionGap = 3.dp,
     topContent = {
-        val windowSize = LocalWindowInfo.current.containerSize
         val title = when (modifyType) {
             is TaskModify.Task.ModifyType.NewTask -> stringResource(R.string.create_task_detail)
             is TaskModify.Task.ModifyType.EditTask -> stringResource(R.string.edit_task_detail)
             else -> "?"
         }
-        val titleStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+        val baseStyle = if (isUltraCompactWidth() || isUltraShortWindow()) {
+            MaterialTheme.typography.titleMedium
+        } else {
+            MaterialTheme.typography.headlineSmall
+        }
+        val titleStyle = baseStyle.copy(fontWeight = FontWeight.Bold)
         Text(
             text = title,
             style = titleStyle,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .requiredWidthIn(max = (windowSize.width.pxToDpInt() / 2.1).dp)
-                .requiredHeightIn(max = (windowSize.height.pxToDp() / 5)),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = titleStyle.fontSize)
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         if (!itemDescription.isNullOrEmpty()) {
             Spacer(Modifier.width(4.dp))
@@ -378,7 +401,6 @@ private fun ThisDialogTitle(
     }
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThisDialogFuncButton(
     isSmallScreenSize: Boolean,
@@ -394,15 +416,21 @@ private fun ThisDialogFuncButton(
     topContent = {
         val listTextRid =
             if (isListConfirm) R.string.confirm_enter_list else R.string.list_management
+        val isUltraCompact = isUltraCompactWidth()
         TextTooltipBox(textRid = listTextRid) {
             FilledTonalButton(
                 onClick = onListConfirm,
-                enabled = detailUIState.isValidTypeState()
+                enabled = detailUIState.isValidTypeState(),
+                contentPadding = if (isUltraCompact) {
+                    PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                } else {
+                    ButtonDefaults.ContentPadding
+                },
             ) {
                 val painterRid = if (isListConfirm) R.drawable.list_confirm else R.drawable.list
                 Icon(
                     painter = painterResource(painterRid),
-                    contentDescription = stringResource(R.string.list)
+                    contentDescription = if (isSmallScreenSize) stringResource(listTextRid) else null
                 )
                 if (!isSmallScreenSize) {
                     Spacer(modifier = Modifier.width(5.dp))

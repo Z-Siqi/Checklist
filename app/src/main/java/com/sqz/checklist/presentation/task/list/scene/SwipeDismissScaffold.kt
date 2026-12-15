@@ -35,13 +35,19 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sqz.checklist.R
 import com.sqz.checklist.common.AndroidEffectFeedback
 import kotlinx.coroutines.delay
 import sqz.checklist.common.EffectFeedback
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 /** This method expected to be called only within this package and its sub-packages. **/
 internal data class SwipeBackContentState(
@@ -84,6 +90,20 @@ internal fun SwipeDismissScaffold(
         itemState.reset()
         onValueChanged = false
     }
+    val checkActionLabel = stringResource(R.string.check)
+    val a11yDismissModifier = if (swipeEnabled) {
+        Modifier.semantics {
+            customActions = listOf(
+                CustomAccessibilityAction(label = checkActionLabel) {
+                    if (!onValueChanged) {
+                        onValueChanged = true
+                        onSwipeToDismiss()
+                    }
+                    true
+                }
+            )
+        }
+    } else Modifier
     Column(
         modifier = Modifier
             .animateContentSize(
@@ -92,7 +112,8 @@ internal fun SwipeDismissScaffold(
                     stiffness = Spring.StiffnessMedium
                 )
             )
-            .height(if (onValueChanged) 0.dp else Dp.Unspecified),
+            .height(if (onValueChanged) 0.dp else Dp.Unspecified)
+            .then(a11yDismissModifier),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -112,7 +133,7 @@ internal fun SwipeDismissScaffold(
                 positionalThreshold = width.let { if (it > 200.dp) 200.dp else it }
             },
             swipeEnabled = (itemState.dismissDirection != SwipeToDismissBoxValue.Settled).let {
-                if (it) swipeEnabled else true
+                !it || swipeEnabled
             },
             backgroundContent = {
                 val swipeBackContentState = SwipeBackContentState(
@@ -219,7 +240,7 @@ private fun SwipeDismissScaffoldPreview() {
     val visible = remember { mutableStateOf(true) }
     visible.value.let {
         if (!it) LaunchedEffect(Unit) {
-            delay(3168)
+            delay(3168.milliseconds)
             visible.value = true
         }
     }

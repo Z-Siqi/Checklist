@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
@@ -22,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
-import sqz.checklist.common.EffectFeedback
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import sqz.checklist.common.KmpLocalDatePatternFormatter
 import sqz.checklist.data.database.Task
 import sqz.checklist.data.database.model.TaskViewData
@@ -32,10 +33,7 @@ import java.text.SimpleDateFormat
 /** This method expected to be called only within this package and the filename end with `UI`. **/
 @SuppressLint("ComposableNaming")
 @Composable
-internal fun TaskCardDefaultState(
-    task: TaskItemModel,
-    feedback: EffectFeedback,
-): TaskCardDefaultState {
+internal fun TaskCardDefaultState(task: TaskItemModel): TaskCardDefaultState {
     val taskViewData = task.taskViewData
     val reminderTimeText = getReminderTimeText(taskViewData)
     val reminderTimeDescription = reminderTimeText?.let {
@@ -47,6 +45,7 @@ internal fun TaskCardDefaultState(
         createDateText = getTaskCreateDateText(task.taskViewData.task),
         reminderTimeText = reminderTimeDescription ?: "N/A"
     ) {
+        val isUltraCompact = isUltraCompactWidth()
         DefaultButtonsRow(
             isDetailExist = taskViewData.isDetailExist,
             reminderTooltip = reminderTimeText,
@@ -54,9 +53,11 @@ internal fun TaskCardDefaultState(
             onDetailClick = task::onDetailRequest,
             onReminderClick = task::onReminderRequest,
             onEditClick = task::onEditRequest,
-            feedback = feedback,
+            isUltraCompact = isUltraCompact,
         )
-        Spacer(modifier = Modifier.padding(end = 15.dp))
+        if (!isUltraCompact) {
+            Spacer(modifier = Modifier.padding(end = 15.dp))
+        }
     }
 }
 
@@ -68,39 +69,43 @@ private fun DefaultButtonsRow(
     onDetailClick: () -> Unit,
     onReminderClick: () -> Unit,
     onEditClick: () -> Unit,
-    feedback: EffectFeedback,
+    isUltraCompact: Boolean,
     modifier: Modifier = Modifier,
 ) = BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.BottomStart) {
+    val buttonSize = if (isUltraCompact) 26.dp else 32.dp
+    val iconModifier = if (isUltraCompact) Modifier.size(18.dp) else Modifier
+    val minRowWidth = if (isUltraCompact) 86.dp else 96.dp
     val buttonsArea = androidx.compose.ui.unit.min(maxWidth * 0.38f, 200.dp)
     Row(
         modifier = Modifier
-            .widthIn(min = 90.dp)
+            .widthIn(min = minRowWidth)
             .width(buttonsArea),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isDetailExist) TextTooltipBox(textRid = R.string.detail) {
-            IconButton(modifier = Modifier.requiredSize(32.dp), onClick = {
+            IconButton(modifier = Modifier.requiredSize(buttonSize), onClick = {
                 onDetailClick()
             }) {
                 Icon(
-                    modifier = Modifier.rotate(-5f),
+                    modifier = iconModifier.rotate(-5f),
                     painter = painterResource(id = R.drawable.attach),
                     contentDescription = stringResource(R.string.detail)
                 )
             }
         } else Spacer(
-            modifier = Modifier.requiredSize(32.dp)
+            modifier = Modifier.requiredSize(buttonSize)
         )
         Spacer(modifier = Modifier.weight(1f))
         val timerText = reminderTooltip ?: stringResource(R.string.reminder)
         TextTooltipBox(text = timerText) {
-            IconButton(modifier = Modifier.requiredSize(32.dp), onClick = {
+            IconButton(modifier = Modifier.requiredSize(buttonSize), onClick = {
                 onReminderClick()
             }) {
                 val timerIcon =
                     if (isReminderSet) R.drawable.timer_on else R.drawable.timer
                 Icon(
+                    modifier = iconModifier,
                     painter = painterResource(id = timerIcon),
                     contentDescription = timerText
                 )
@@ -108,10 +113,11 @@ private fun DefaultButtonsRow(
         }
         Spacer(modifier = Modifier.weight(1f))
         TextTooltipBox(textRid = R.string.edit) {
-            IconButton(modifier = Modifier.requiredSize(32.dp), onClick = {
+            IconButton(modifier = Modifier.requiredSize(buttonSize), onClick = {
                 onEditClick()
             }) {
                 Icon(
+                    modifier = iconModifier,
                     painter = painterResource(id = R.drawable.edit),
                     contentDescription = stringResource(R.string.edit)
                 )

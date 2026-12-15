@@ -1,14 +1,18 @@
 package com.sqz.checklist.presentation.history.task.dialog
 
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
-import sqz.checklist.common.EffectFeedback
+import com.sqz.checklist.ui.common.dialog.PrimaryDialog
 
 enum class WarnType {
     DeleteAll, RedoAll
@@ -19,7 +23,6 @@ fun DoAllWarnDialogUI(
     warnType: WarnType,
     onDismissRequest: () -> Unit,
     onConfirmRequest: () -> Unit,
-    feedback: EffectFeedback,
 ) {
     val description = when (warnType) {
         WarnType.DeleteAll -> stringResource(R.string.delete_all_history)
@@ -38,16 +41,24 @@ private fun DoAllWarnDialogScaffold(
     onDismissRequest: () -> Unit,
     onConfirmRequest: () -> Unit,
 ) {
-    AlertDialog(
+    PrimaryDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(onClick = onConfirmRequest) {
-                Text(text = stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
+        actionButton = {
+            Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(R.string.cancel))
+                Text(
+                    text = stringResource(R.string.cancel),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(onClick = onConfirmRequest) {
+                Text(
+                    text = stringResource(R.string.confirm),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
         icon = {
@@ -56,7 +67,13 @@ private fun DoAllWarnDialogScaffold(
                 contentDescription = stringResource(R.string.warning)
             )
         },
-        title = { Text(text = stringResource(R.string.warning)) },
-        text = { Text(text = description) }
+        title = {
+            Text(
+                text = stringResource(R.string.warning),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        content = { Text(text = description) },
     )
 }

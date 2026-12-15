@@ -8,22 +8,22 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Slider
@@ -46,18 +46,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.LineHeightStyle.Mode
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.common.media.openAudioBySystem
 import com.sqz.checklist.common.media.toMinute
 import com.sqz.checklist.common.media.toStringSecond
@@ -70,8 +66,8 @@ import com.sqz.checklist.ui.theme.extraSmallInSmallestEdgeSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * This method expected to be called only within this package and its sub-packages.
@@ -83,7 +79,6 @@ internal fun AudioDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
     view: android.view.View = LocalView.current
 ) {
@@ -136,10 +131,11 @@ private fun AudioCard(
     val scrollState = rememberScrollState()
     val showScrollBar = scrollState.canScrollBackward || scrollState.canScrollForward
     val widthDp = LocalWindowInfo.current.containerSize.width.pxToDpInt()
+    val baseHeight = mediaDialogContentHeight()
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(mediaDialogContentHeight())
+            .heightIn(min = baseHeight, max = maxOf(baseHeight * 1.8f, 340.dp))
             .verticalColumnScrollbar(
                 scrollState = scrollState, endPadding = 24f, topBottomPadding = 50f,
                 scrollBarCornerRadius = 12f,
@@ -205,7 +201,7 @@ private fun AudioPlayer(
     LaunchedEffect(isPlaying) {
         while (isPlaying) {
             currentPosition = exoPlayer.currentPosition
-            delay(500L)
+            delay(500L.milliseconds)
         }
     }
     DisposableEffect(exoPlayer) {
@@ -223,16 +219,30 @@ private fun AudioPlayer(
     if (isLandScape) AlbumArtCard(Modifier.padding(16.dp))
     Column(modifier = Modifier.padding(16.dp)) {
         if (!isLandScape) AlbumArtCard(Modifier.align(Alignment.CenterHorizontally))
-        Slider(value = currentPosition.toFloat(), onValueChange = { value ->
-            currentPosition = value.toLong()
-            exoPlayer.seekTo(currentPosition)
-        }, valueRange = 0f..duration.toFloat(), modifier = Modifier.fillMaxWidth())
-        Spacer(modifier = Modifier.height(16.dp))
-        Row {
+        val sliderMax = duration.toFloat().coerceAtLeast(1f)
+        Slider(
+            value = currentPosition.toFloat().coerceIn(0f, sliderMax),
+            onValueChange = { value ->
+                currentPosition = value.toLong()
+                exoPlayer.seekTo(currentPosition)
+            },
+            valueRange = 0f..sliderMax,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             val curText = "${currentPosition.toMinute()}:${currentPosition.toStringSecond()}"
             val durationText = "${duration.toMinute()}:${duration.toStringSecond()}"
-            Text(text = "$curText / $durationText")
-            Spacer(Modifier.weight(1f))
+            Text(
+                text = "$curText / $durationText",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Button(onClick = {
                 if (exoPlayer.isPlaying) {
                     exoPlayer.pause()
@@ -250,24 +260,22 @@ private fun AudioPlayer(
                 Text(
                     text = buttonText,
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 5.sp,
-                        maxFontSize = LocalTextStyle.current.fontSize
-                    )
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Text(
-            text = audioName,
-            modifier = Modifier
-                .align(Alignment.End)
-                .padding(end = 10.dp, bottom = 4.dp),
-            autoSize = TextAutoSize.StepBased(maxFontSize = LocalTextStyle.current.fontSize),
-            style = TextStyle(
-                lineHeightStyle = LineHeightStyle.Default.copy(mode = Mode.Minimum)
-            ),
-            maxLines = 2
-        )
+        if (audioName.isNotBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = audioName,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(end = 4.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -315,6 +323,5 @@ private fun AudioDetailDialogPreview() {
         ),
         onDismissRequest = {},
         isSmallScreenSize = false,
-        feedback = AndroidEffectFeedback(LocalView.current)
     )
 }

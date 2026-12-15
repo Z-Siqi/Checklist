@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,9 +47,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
 import com.sqz.checklist.R
 import com.sqz.checklist.common.AndroidEffectFeedback
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Surface
 import com.sqz.checklist.ui.common.ContentScaffold
-import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.isCompactNavigationRail
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.rightSideWindowInsets
+import com.sqz.checklist.ui.common.unit.useNavigationRail
 import com.sqz.checklist.ui.nav.group.NavButtonLongClickScaffold
 import com.sqz.checklist.ui.nav.group.home.button.taskExtendedButton
 import kotlinx.serialization.Serializable
@@ -138,10 +145,10 @@ fun <T : Any> NavGraphBuilder.homeNavGroup(
             feedback = AndroidEffectFeedback(view)
         )
 
-        val isLandscape = isLandscape(288.dp)
+        val showNavigationRail = useNavigationRail(288.dp)
         ContentScaffold(
             bottomBar = {
-                if (!isLandscape) NavBar(
+                if (!showNavigationRail) NavBar(
                     navExtendedButton = navExtendedButton,
                     selected = { HomeNavGroup.navValueOf(currentDestination) == it },
                     onNavClick = { routeItem ->
@@ -150,7 +157,7 @@ fun <T : Any> NavGraphBuilder.homeNavGroup(
                 )
             },
             navigationRail = {
-                if (isLandscape) NavRailBar(
+                if (showNavigationRail) NavRailBar(
                     navExtendedButton = navExtendedButton,
                     selected = { HomeNavGroup.navValueOf(currentDestination) == it },
                     onNavClick = { routeItem ->
@@ -223,11 +230,17 @@ private fun NavBar(
                 icon = {
                     Icon(
                         painter = painterResource(id = item.icon),
-                        contentDescription = item.text,
+                        contentDescription = null,
                         modifier = Modifier.size(24.dp, 24.dp)
                     )
                 },
-                label = { Text(item.text) },
+                label = {
+                    Text(
+                        text = item.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 selected = selected(selectedNavRoute(index)),
                 onClick = { onNavClick(selectedNavRoute(index)) }
             )
@@ -237,7 +250,11 @@ private fun NavBar(
             modifier = Modifier.height(50.dp),
             color = DividerDefaults.color
         )
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             NavButtonLongClickScaffold(
                 tooltip = navExtendedButton.tooltip,
                 menu = navExtendedButton.menu,
@@ -263,35 +280,100 @@ private fun NavRailBar(
     onNavClick: (index: HomeNavGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isCompactRail = isCompactNavigationRail()
+    val showLabels = !isUltraShortWindow()
+
+    if (isCompactRail) {
+        Surface(
+            modifier = modifier.fillMaxHeight(),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .windowInsetsPadding(NavigationRailDefaults.rightSideWindowInsets())
+                    .width(56.dp)
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            ) {
+                navButtonItems().forEachIndexed { index, item ->
+                    NavigationRailItem(
+                        colors = NavigationRailItemDefaults.colors(),
+                        icon = {
+                            Icon(
+                                painter = painterResource(id = item.icon),
+                                contentDescription = if (showLabels) null else item.text,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        },
+                        label = if (showLabels) {
+                            {
+                                Text(
+                                    text = item.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else null,
+                        selected = selected(selectedNavRoute(index)),
+                        onClick = { onNavClick(selectedNavRoute(index)) }
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.width(34.dp), color = DividerDefaults.color)
+                NavButtonLongClickScaffold(
+                    tooltip = navExtendedButton.tooltip, menu = navExtendedButton.menu,
+                ) { interactionSource, longClicked ->
+                    NavigationRailItem(
+                        colors = NavigationRailItemDefaults.colors(MaterialTheme.colorScheme.primary),
+                        icon = navExtendedButton.icon,
+                        label = if (showLabels) navExtendedButton.label else null,
+                        selected = false,
+                        onClick = { if (!longClicked) navExtendedButton.onClick() },
+                        interactionSource = interactionSource,
+                    )
+                }
+            }
+        }
+        return
+    }
+
     Row(modifier = modifier) {
         NavigationRail(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
             windowInsets = NavigationRailDefaults.rightSideWindowInsets()
         ) {
-            Spacer(modifier = Modifier.weight(0.5f))
+            Spacer(modifier = Modifier.weight(1f))
             navButtonItems().forEachIndexed { index, item ->
                 NavigationRailItem(
-                    modifier = Modifier.weight(1f),
                     colors = NavigationRailItemDefaults.colors(),
                     icon = {
                         Icon(
                             painter = painterResource(id = item.icon),
-                            contentDescription = item.text,
+                            contentDescription = null,
                             modifier = Modifier.size(24.dp, 24.dp)
                         )
                     },
-                    label = { Text(item.text) },
+                    label = {
+                        Text(
+                            text = item.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     selected = selected(selectedNavRoute(index)),
                     onClick = { onNavClick(selectedNavRoute(index)) }
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            HorizontalDivider(modifier = Modifier.width(50.dp), color = DividerDefaults.color)
             Spacer(modifier = Modifier.weight(0.5f))
-            HorizontalDivider(
-                modifier = Modifier.width(50.dp),
-                color = DividerDefaults.color
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 NavButtonLongClickScaffold(
                     tooltip = navExtendedButton.tooltip,
                     menu = navExtendedButton.menu,
@@ -306,6 +388,7 @@ private fun NavRailBar(
                     )
                 }
             }
+            Spacer(modifier = Modifier.weight(0.5f))
         }
     }
 }

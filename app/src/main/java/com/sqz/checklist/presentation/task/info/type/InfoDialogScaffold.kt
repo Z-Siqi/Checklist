@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +19,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
 import com.sqz.checklist.ui.theme.UISizeLimit
 
@@ -33,30 +37,38 @@ internal fun InfoDialogScaffold(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        val surfaceModifier = Modifier.let { modifier ->
+        val surfaceModifier = Modifier.let { base ->
             if (!isSmallScreenSize) {
-                modifier
+                base
+                    .widthIn(max = 520.dp)
                     .fillMaxWidth(0.92f)
                     .wrapContentHeight()
             } else {
-                modifier.fillMaxSize()
+                base.fillMaxSize()
             }
         }
         val surfaceShape = MaterialTheme.shapes.let {
             if (isSmallScreenSize) it.extraSmall else it.extraLarge
         }
         UISizeLimit {
-            val contentModifier = Modifier.let {
-                val scrollState = rememberScrollState()
-                it.verticalColumnScrollbar(
+            val scrollState = rememberScrollState()
+            val isUltraCompact = isUltraCompactWidth() || isUltraShortWindow()
+            val contentModifier = Modifier
+                .let { if (isSmallScreenSize) it.safeDrawingPadding() else it }
+                .verticalColumnScrollbar(
                     scrollState = scrollState, scrollBarCornerRadius = 12f,
                     scrollBarTrackColor = MaterialTheme.colorScheme.outlineVariant,
                     scrollBarColor = MaterialTheme.colorScheme.outline,
                     showScrollBar = scrollState.canScrollBackward || scrollState.canScrollForward
-                ) then it.verticalScroll(scrollState)
-            }.let {
-                if (isSmallScreenSize) it.padding(1.dp) else it.padding(24.dp)
-            }
+                )
+                .verticalScroll(scrollState)
+                .let {
+                    when {
+                        isUltraCompact -> it.padding(horizontal = 12.dp, vertical = 8.dp)
+                        isSmallScreenSize -> it.padding(horizontal = 16.dp, vertical = 12.dp)
+                        else -> it.padding(24.dp)
+                    }
+                }
             Surface(
                 modifier = surfaceModifier then modifier,
                 shape = surfaceShape,

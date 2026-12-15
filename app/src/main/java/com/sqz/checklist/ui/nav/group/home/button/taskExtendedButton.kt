@@ -38,11 +38,13 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
-import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
+import com.sqz.checklist.ui.common.unit.useNavigationRail
 import com.sqz.checklist.ui.nav.group.home.HomeNavGroup
 import com.sqz.checklist.ui.nav.group.home.HomeNavGroupExtendedButton
 import kotlinx.coroutines.delay
@@ -77,7 +79,8 @@ fun HomeNavGroup?.taskExtendedButton(
     }
     val stateValue by state.collectAsState()
 
-    val isLandscape = isLandscape()
+    val isLandscape = useNavigationRail(288.dp)
+    val hideRailLabels = isUltraShortWindow()
     var showMenuLayout by remember { mutableStateOf(false) }
 
     val buttonText = stateValue.let {
@@ -99,7 +102,7 @@ fun HomeNavGroup?.taskExtendedButton(
         val rotateDegrees by animateFloatAsState(targetValue = if (showMenuLayout) 45f else 0f)
         Icon(
             imageVector = imageVector,
-            contentDescription = buttonText,
+            contentDescription = if (hideRailLabels) buttonText else null,
             modifier = Modifier.rotate(rotateDegrees)
         )
     }
@@ -112,7 +115,12 @@ fun HomeNavGroup?.taskExtendedButton(
             }
         }
         LookaheadScope {
-            Text(text = delayedButtonText, modifier = Modifier.animateBounds(this))
+            Text(
+                text = delayedButtonText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.animateBounds(this),
+            )
         }
     }
     val menu: @Composable (() -> Boolean) = {

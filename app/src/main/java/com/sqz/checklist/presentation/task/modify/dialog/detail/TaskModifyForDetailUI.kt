@@ -52,7 +52,6 @@ fun TaskModifyForDetailUI(
             onItemMoved = viewModel::moveItemTo,
             onItemRemove = viewModel::removeListItem,
             detailState = taskModify.detailState!!,
-            feedback = feedback,
             modifier = modifier,
         )
     }

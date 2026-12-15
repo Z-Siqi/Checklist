@@ -19,8 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
+import com.sqz.checklist.ui.theme.UISizeLimit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -114,7 +119,15 @@ internal fun NavButtonLongClickScaffold(
                 }
             }
         }
-        Box {
+        val moreOptionsLabel = stringResource(R.string.more_options)
+        Box(
+            modifier = Modifier.semantics {
+                onLongClick(label = moreOptionsLabel) {
+                    longClicked = true
+                    true
+                }
+            }
+        ) {
             navButton(interactionSource, longClicked)
             DropdownMenuPopup(
                 expanded = longClicked,
@@ -132,8 +145,7 @@ internal fun NavButtonLongClickScaffold(
                             intListOf(centeredX.coerceIn(0, maximumX))
                         },
                         yCandidates = {
-                            val aboveAnchorY =
-                                this.anchorBounds.top + (this.anchorBounds.height - this.menuSize.height) * 2
+                            val aboveAnchorY = this.anchorBounds.top - this.menuSize.height
                             val maximumY =
                                 (this.windowSize.height - this.menuSize.height).coerceAtLeast(0)
                             intListOf(aboveAnchorY.coerceIn(0, maximumY))
@@ -141,7 +153,9 @@ internal fun NavButtonLongClickScaffold(
                     ),
                 ),
             ) {
-                menu().let { LaunchedEffect(it) { longClicked = it } }
+                UISizeLimit {
+                    menu().let { LaunchedEffect(it) { longClicked = it } }
+                }
                 Spacer(modifier = Modifier.size(1.dp))
             }
         }

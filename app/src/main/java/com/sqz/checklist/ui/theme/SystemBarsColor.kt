@@ -6,7 +6,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -99,9 +98,6 @@ class SystemBarsColor private constructor() {
     @Composable
     private fun DrawSystemBarsBgColor(window: Window) {
         val barsColor = barsColor.collectAsState().value
-        Spacer( // Add state bar for Android 15
-            modifier = Modifier.fillMaxSize() then Modifier.background(barsColor.stateBgColor)
-        )
         @Suppress("DEPRECATION") // Set nav bar color for non-gesture nav mode
         LaunchedEffect(Unit, barsColor) {
             window.navigationBarColor = barsColor.navBgColor.toArgb()

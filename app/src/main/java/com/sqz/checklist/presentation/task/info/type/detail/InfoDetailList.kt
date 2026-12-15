@@ -7,17 +7,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,21 +28,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDp
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo.DetailInfoState
 
 /** This method expected to be called only within this package and its sub-packages. **/
@@ -53,12 +48,11 @@ internal fun InfoDetailList(
     onSelected: (index: Int) -> Unit,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
 ) {
     InfoDialogScaffold(
         onDismissRequest = onDismissRequest,
-        onDialogBackgroundClick = onDismissRequest,
+        onDialogBackgroundClick = {},
         isSmallScreenSize = isSmallScreenSize,
         modifier = modifier
     ) {
@@ -69,7 +63,9 @@ internal fun InfoDetailList(
                 CardItem(
                     description = item.detailDescription,
                     type = item.detailType,
-                    modifier = Modifier.padding(vertical = (2.5).dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = (2.5).dp)
                 ) {
                     onSelected(index)
                 }
@@ -103,66 +99,53 @@ private fun CardItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val titleStyle = MaterialTheme.typography.titleLarge.copy(lineHeight = TextUnit.Unspecified)
-    val labelStype = MaterialTheme.typography.bodyMedium.copy(lineHeight = TextUnit.Unspecified)
+    val titleStyle = MaterialTheme.typography.titleMedium
+    val labelStyle = MaterialTheme.typography.bodySmall
     val title: String = description ?: type.toLocalString()
-    val label: String? = description.let {
-        if (it == null) null else type.toLocalString()
-    }
-    @Composable
-    fun CardText(textModifier: Modifier) = Column(
-        modifier = textModifier.let {
-            val titleHeight = with(LocalDensity.current) {
-                ((titleStyle.fontSize * 2.168f).toPx()).toDp()
-            }
-            val emptyTextHeight = with(LocalDensity.current) {
-                (labelStype.fontSize.toPx()).toDp()
-            }
-            it.height(titleHeight + (10.dp + emptyTextHeight))
-        },
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.let {
-                if (label == null) it else it.padding(bottom = 5.dp)
-            },
-            style = titleStyle,
-            maxLines = 2,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = 5.sp, maxFontSize = titleStyle.fontSize
-            )
-        )
-        label?.let {
-            Text(
-                text = it,
-                modifier = Modifier
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainer,
-                        RoundedCornerShape(12.dp)
-                    )
-                    .padding(horizontal = 5.dp, vertical = 2.5.dp),
-                style = labelStype,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    val label: String? = if (description == null) null else type.toLocalString()
 
     Card(
         modifier = modifier,
         onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CardText(Modifier.padding(end = 8.dp))
-            Spacer(modifier = Modifier.weight(1f))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+            ) {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                label?.let {
+                    Text(
+                        text = it,
+                        modifier = Modifier
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainer,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = labelStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             Icon(
-                imageVector = Icons.Filled.ArrowDropDown,
-                contentDescription = stringResource(R.string.detail),
-                modifier = Modifier.rotate(270f)
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
             )
         }
     }
@@ -185,12 +168,18 @@ private fun DetailInfoState.DetailType.toLocalString(): String {
 private fun ListCard(isSmallScreenSize: Boolean, content: LazyListScope.() -> Unit) {
     val windowSize = LocalWindowInfo.current.containerSize
     val heightLimit = windowSize.height.pxToDp().let {
-        if (isSmallScreenSize) it else (it / 3f).let { dvd ->
-            if (dvd < 200.dp) 210.dp else dvd
+        when {
+            isSmallScreenSize && it < 360.dp -> (it * 0.52f).coerceAtLeast(100.dp)
+            isSmallScreenSize -> it
+            else -> (it / 3f).let { dvd ->
+                if (dvd < 200.dp) 210.dp else dvd
+            }
         }
     }
     Card(
-        modifier = Modifier.heightIn(max = heightLimit),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = heightLimit),
         colors = CardDefaults.cardColors(
             MaterialTheme.colorScheme.surfaceContainer
         ),
@@ -205,17 +194,20 @@ private fun ListCard(isSmallScreenSize: Boolean, content: LazyListScope.() -> Un
 
 @Composable
 private fun ThisTitle() {
-    val windowSize = LocalWindowInfo.current.containerSize
-    val titleStyle = MaterialTheme.typography.headlineSmall.copy(
-        fontWeight = FontWeight.Bold, lineHeight = TextUnit.Unspecified
+    val baseStyle = if (isUltraCompactWidth() || isUltraShortWindow()) {
+        MaterialTheme.typography.titleMedium
+    } else {
+        MaterialTheme.typography.headlineSmall
+    }
+    val titleStyle = baseStyle.copy(
+        fontWeight = FontWeight.Bold
     )
     Text(
         text = stringResource(R.string.detail),
         style = titleStyle,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.requiredHeightIn(max = (windowSize.height.pxToDp() / 5)),
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = titleStyle.fontSize)
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -232,6 +224,5 @@ private fun InfoDetailListPreview() {
         onSelected = {},
         onDismissRequest = {},
         isSmallScreenSize = false,
-        feedback = AndroidEffectFeedback(androidx.compose.ui.platform.LocalView.current)
     )
 }

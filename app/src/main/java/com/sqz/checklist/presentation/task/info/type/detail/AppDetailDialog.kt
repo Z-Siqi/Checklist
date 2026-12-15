@@ -17,14 +17,12 @@ import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
@@ -42,16 +40,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.sqz.checklist.R
-import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
-import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo
 
 /**
@@ -64,7 +60,6 @@ internal fun AppDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
-    feedback: EffectFeedback,
     modifier: Modifier = Modifier,
     view: android.view.View = LocalView.current
 ) {
@@ -169,9 +164,7 @@ private fun AppOpenCardScaffold(
             ),
             colors = CardDefaults.cardColors()
         ) {
-            val scrollHeight = (cardContentHeight - 45.dp).let {
-                if (it > cardDefHeight) it else cardDefHeight
-            }
+            val scrollHeight = maxOf(cardContentHeight, 180.dp)
             val scrollState = rememberScrollState()
             val scrollModifier = Modifier
                 .heightIn(max = scrollHeight)
@@ -199,7 +192,7 @@ private fun AppOpenCardScaffold(
         Button(
             modifier = Modifier
                 .fillMaxWidth()
-                .requiredHeightIn(min = 45.dp),
+                .requiredHeightIn(min = 48.dp),
             onClick = onOpenClick,
             shape = shape.copy(
                 topStart = shapeConnect.topStart, topEnd = shapeConnect.topEnd,
@@ -208,11 +201,8 @@ private fun AppOpenCardScaffold(
         ) {
             Text(
                 text = stringResource(R.string.open),
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 5.sp, maxFontSize = LocalTextStyle.current.fontSize
-                ),
-                modifier = Modifier,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -225,7 +215,7 @@ private fun AppContent(
     appIcon: Drawable,
     isSmallScreenSize: Boolean,
 ) {
-    val iconPainter: Painter = remember {
+    val iconPainter: Painter = remember(appIcon) {
         BitmapPainter(appIcon.toBitmap().asImageBitmap())
     }
     if (!isSmallScreenSize) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -289,6 +279,5 @@ private fun AppDetailDialogPreview() {
         ),
         onDismissRequest = {},
         isSmallScreenSize = false,
-        feedback = AndroidEffectFeedback(LocalView.current),
     )
 }

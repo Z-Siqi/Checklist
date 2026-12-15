@@ -21,12 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -45,15 +43,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -73,6 +71,7 @@ import sqz.checklist.data.storage.StorageHelper.isTempPath
 import sqz.checklist.data.storage.manager.StorageManager
 import sqz.checklist.data.storage.openUriSource
 import sqz.checklist.task.api.modify.TaskModify
+import kotlin.time.Duration.Companion.milliseconds
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Composable
@@ -250,7 +249,7 @@ private fun AudioPreviewPlayer(
         LaunchedEffect(isPlaying) { // update current playing progress
             while (isPlaying) {
                 currentPosition = exoPlayer.currentPosition
-                delay(500L)
+                delay(500L.milliseconds)
             }
         }
         DisposableEffect(exoPlayer) { // update total progress
@@ -270,12 +269,13 @@ private fun AudioPreviewPlayer(
             val durationText = "${duration.toMinute()}:${duration.toStringSecond()}"
             Text("$curText / $durationText")
             Spacer(modifier = Modifier.size(16.dp))
+            val sliderMax = duration.toFloat().coerceAtLeast(1f)
             Slider(
-                value = currentPosition.toFloat(),
+                value = currentPosition.toFloat().coerceIn(0f, sliderMax),
                 onValueChange = { value ->
                     currentPosition = value.toLong()
                     exoPlayer.seekTo(currentPosition)
-                }, valueRange = 0f..duration.toFloat(),
+                }, valueRange = 0f..sliderMax,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -293,11 +293,7 @@ private fun AudioPreviewPlayer(
             Text(
                 text = buttonText,
                 maxLines = 1,
-                style = LocalTextStyle.current,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 5.sp,
-                    maxFontSize = LocalTextStyle.current.fontSize
-                )
+                overflow = TextOverflow.Ellipsis,
             )
         }
         val isWindowFocused = LocalWindowInfo.current.isWindowFocused
@@ -311,32 +307,32 @@ private fun AudioPreviewPlayer(
         val audioName = audioState.fileName.let {
             it.ifBlank { stringResource(R.string.audio) }
         }
-        val audioTextStyle = MaterialTheme.typography.titleSmall.copy(
-            lineHeight = TextUnit.Unspecified
-        )
         Text(
             text = audioName,
             maxLines = 2,
-            style = audioTextStyle,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = 5.sp,
-                maxFontSize = audioTextStyle.fontSize
-            )
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleSmall,
         )
     }
 
+    val useCompactColumn =
+        isSmallScreenSize || windowSize.width.pxToDp() < 380.dp || LocalDensity.current.fontScale >= 1.4f
     Column(
-        modifier = Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.Center
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+            .heightIn(max = 400.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        if (isSmallScreenSize) {
+        if (useCompactColumn) {
             AlbumArtImage()
             AudioTitle()
             Spacer(modifier = Modifier.size(4.dp))
             AudioPlayer()
-        } else Row {
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
             AlbumArtImage()
             Spacer(modifier = Modifier.size(8.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 AudioTitle()
                 HorizontalDivider()
                 AudioPlayer()

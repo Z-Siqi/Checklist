@@ -5,9 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
-import com.sqz.checklist.ui.common.unit.pxToDpInt
-import com.sqz.checklist.ui.common.unit.isLandscape
-import kotlin.math.min
+import androidx.compose.ui.unit.dp
 
 const val extraSmallInLargestEdgeSize = 380
 const val extraSmallInSmallestEdgeSize = 270
@@ -19,79 +17,42 @@ const val normalInLargestEdgeSize = 524
 const val normalInSmallestEdgeSize = 385
 
 /**
- * A Composable function that clamps the font scale to a maximum value.
- * This helps prevent UI distortion on devices with very large font size settings.
+ * A Composable wrapper that applies a viewport-aware font scale ceiling on compact or extreme
+ * small windows so UI controls remain usable without clipping, while leaving normal and large
+ * screens unclamped to fully respect user accessibility font scale preferences.
  *
- * @param maxScale The maximum font scale to apply. Defaults to 1f (no scaling).
- * @param enabled A boolean to enable or disable the font scale clamping. Defaults to true.
- * @param content The Composable content to which the clamped font scale will be applied.
- */
-@Composable
-private fun ClampFontScale(
-    maxScale: Float = 1f,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val cur = LocalDensity.current
-    val clamped = if (enabled) min(cur.fontScale, maxScale) else cur.fontScale
-    CompositionLocalProvider(
-        LocalDensity provides Density(density = cur.density, fontScale = clamped)
-    ) {
-        content()
-    }
-}
-
-/**
- * A Composable function that adjusts UI parameters based on the screen size.
- * It can limit the font scale on smaller screens to ensure a consistent and readable layout.
- * The function determines the screen size category (normal, small, extra small) and applies a corresponding maximum font scale.
- *
- * @param enabled A boolean to enable or disable the size-limiting behavior. Defaults to true.
- * @param content The Composable content to be displayed within this size-limited scope.
+ * @param enabled Whether to apply viewport-aware font scale clamping.
+ * @param content The Composable content to be displayed within this scope.
  */
 @Composable
 fun UISizeLimit(
     enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val containerSizePx = LocalWindowInfo.current.containerSize
-    val widthDp: Int = containerSizePx.width.pxToDpInt()
-    val heightDp: Int = containerSizePx.height.pxToDpInt()
+    val currentDensity = LocalDensity.current
+    val containerSize = LocalWindowInfo.current.containerDpSize
+    val minEdge = minOf(containerSize.width, containerSize.height)
+    val maxEdge = maxOf(containerSize.width, containerSize.height)
 
-    val enableClampFontScale: Boolean = if (isLandscape()) {
-        val heightRequired = heightDp < normalInSmallestEdgeSize
-        heightRequired
-    } else {
-        val widthRequired = widthDp < normalInSmallestEdgeSize
-        val heightRequired = heightDp < normalInLargestEdgeSize
-        widthRequired && heightRequired
+    val maxAllowedFontScale = when {
+        !enabled -> Float.MAX_VALUE
+        minEdge >= normalInSmallestEdgeSize.dp && maxEdge >= normalInLargestEdgeSize.dp -> Float.MAX_VALUE
+        minEdge < 245.dp || maxEdge < 300.dp -> 0.90f
+        minEdge < extraSmallInSmallestEdgeSize.dp || maxEdge < extraSmallInLargestEdgeSize.dp -> 1.0f
+        minEdge < smallInSmallestEdgeSize.dp || maxEdge < smallInLargestEdgeSize.dp -> 1.15f
+        else -> 1.35f
     }
-    if (!enabled) content() else {
-        val isSmall: Boolean = if (isLandscape()) {
-            val heightRequired = heightDp < smallInSmallestEdgeSize
-            heightRequired
-        } else {
-            val widthRequired = widthDp < smallInSmallestEdgeSize
-            val heightRequired = heightDp < smallInLargestEdgeSize
-            widthRequired && heightRequired
-        }
-        val isExtraSmall: Boolean = if (isLandscape()) {
-            val heightRequired = heightDp < extraSmallInSmallestEdgeSize
-            heightRequired
-        } else {
-            val widthRequired = widthDp < extraSmallInSmallestEdgeSize
-            val heightRequired = heightDp < extraSmallInLargestEdgeSize
-            widthRequired && heightRequired
-        }
-        val maxScale: Float = when {
-            isExtraSmall -> 0.9f
-            isSmall -> 1.2f
-            else -> LocalDensity.current.fontScale
-        }
-        ClampFontScale(
-            maxScale = maxScale,
-            enabled = enableClampFontScale,
-            content = content
+
+    val clampedFontScale = minOf(currentDensity.fontScale, maxAllowedFontScale)
+    if (clampedFontScale == currentDensity.fontScale) {
+        content()
+    } else {
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = currentDensity.density,
+                fontScale = clampedFontScale,
+            ),
+            content = content,
         )
     }
 }

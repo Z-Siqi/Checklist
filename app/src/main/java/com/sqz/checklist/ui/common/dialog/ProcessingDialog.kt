@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.ui.theme.UISizeLimit
 
 /**
  * This Dialog show a loading view, and showing forever in the method which call this.
@@ -43,21 +44,23 @@ fun ProcessingDialog(
     run: () -> Unit = {}
 ) {
     AlertDialog(onDismissRequest = {}, confirmButton = {}, modifier = modifier, text = {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.padding(8.dp))
-            if (loadingPercentage == null) {
-                LoadingIndicator()
-            } else {
-                CircularProgressIndicator()
+        UISizeLimit {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.padding(8.dp))
+                if (loadingPercentage == null) {
+                    LoadingIndicator()
+                } else {
+                    CircularProgressIndicator()
+                }
+                if (loadingPercentage != null || processText != null) {
+                    Spacer(modifier = Modifier.padding(5.dp))
+                }
+                loadingPercentage?.let { Text("$it %") }
+                processText?.let { Text(it) }
             }
-            if (loadingPercentage != null || processText != null) {
-                Spacer(modifier = Modifier.padding(5.dp))
-            }
-            loadingPercentage?.let { Text("$it %") }
-            processText?.let { Text(it) }
         }
     })
     run()

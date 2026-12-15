@@ -37,6 +37,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import kotlinx.datetime.LocalDate
 import sqz.checklist.common.KmpLocalDatePatternFormatter
 import sqz.checklist.common.TimestampHelper
@@ -85,8 +88,12 @@ internal fun TaskHistoryCard(
         null
     }
 
+    val isUltraCompact = isUltraCompactWidth()
     OutlinedCard(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = modifier.padding(
+            horizontal = if (isUltraCompact) 6.dp else 12.dp,
+            vertical = 4.dp,
+        ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor),
         shape = ShapeDefaults.ExtraLarge
@@ -95,11 +102,15 @@ internal fun TaskHistoryCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 88.dp)
+                .semantics { selected = isSelected }
                 .combinedClickable(
                     onLongClick = onLongClick,
                     onClick = onClick
                 )
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(
+                    horizontal = if (isUltraCompact) 10.dp else 14.dp,
+                    vertical = if (isUltraCompact) 8.dp else 10.dp,
+                ),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Header: Task description + Completed expressive badge
@@ -131,7 +142,7 @@ internal fun TaskHistoryCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Check,
-                        contentDescription = stringResource(R.string.check),
+                        contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = if (isSelected) {
                             MaterialTheme.colorScheme.onPrimaryContainer
@@ -326,11 +337,10 @@ private fun DateMetaChip(
                 style = textStyle,
                 fontWeight = if (highlight) FontWeight.SemiBold else FontWeight.Normal,
                 color = chipContentColor,
-                maxLines = 1,
+                maxLines = 2,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 7.sp,
+                    minFontSize = 8.sp,
                     maxFontSize = textStyle.fontSize,
-                    stepSize = 0.5.sp
                 ),
                 overflow = TextOverflow.Ellipsis
             )
@@ -346,9 +356,9 @@ private fun TaskDescription(
     Text(
         text = description,
         fontSize = 19.sp,
-        lineHeight = 23.sp,
+        lineHeight = 25.sp,
         overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
+        maxLines = 2,
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.onSurface
     )

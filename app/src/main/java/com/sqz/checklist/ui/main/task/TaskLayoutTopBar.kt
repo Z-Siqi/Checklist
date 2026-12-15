@@ -7,18 +7,14 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -46,6 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -58,7 +57,10 @@ import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.unit.CardHeight
 import com.sqz.checklist.ui.common.unit.isLandscape
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDpInt
+import com.sqz.checklist.ui.common.unit.useNavigationRail
 import com.sqz.checklist.ui.theme.smallInSmallestEdgeSize
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -89,7 +91,7 @@ fun TaskLayoutTopBar(
     val topBarForLowAndWidthScreen = screenWidth > 800 && topBarForLowScreen
 
     val topAppBarTitle = stringResource(R.string.time_format)
-    val year = "YYYY"
+    val year = "yyyy"
     val week = "EEEE"
 
     val isLandscape = isLandscape()
@@ -101,36 +103,45 @@ fun TaskLayoutTopBar(
     }
 
     val title = @Composable {
+        val fontScale = LocalDensity.current.fontScale
+        val isUltraCompact = isUltraCompactWidth()
         val showByOffset: Boolean = topBarState.heightOffset <= topBarState.heightOffsetLimit * 0.7
-        val showByLimit: Boolean = screenWidth < smallInSmallestEdgeSize && LocalDensity.current.fontScale > 1.25f
+        val showByLimit: Boolean =
+            isUltraCompact ||
+                (screenWidth < smallInSmallestEdgeSize && fontScale > 1.25f) ||
+                (screenWidth < 380 && fontScale >= 1.5f)
         if (showByOffset && !topBarForLowScreen || showByLimit) {
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = if (showByLimit) {
-                        topBarContent(stringResource(R.string.top_bar_date).replace("MMMM", "MMM, "))
+                        topBarContent(stringResource(R.string.top_bar_date).replace("MMMM", "MMM"))
                     } else topBarContent(topAppBarTitle),
                     maxLines = 1,
-                    modifier = modifier.padding(bottom = 1.dp),
-                    overflow = TextOverflow.Visible,
+                    modifier = modifier
+                        .weight(1f, fill = false)
+                        .alignBy(opticalCenterAlignment),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 22.sp),
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Column {
-                    Text(
-                        text = topBarContent(year),
-                        maxLines = 1,
-                        modifier = Modifier.wrapContentSize(Alignment.Center),
-                        style = TextStyle(fontSize = 15.sp),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = 15.sp),
-                        overflow = TextOverflow.Visible,
-                    )
-                    Spacer(modifier = Modifier.height(5.dp))
-                }
+                Spacer(modifier = Modifier.width(if (isUltraCompact) 4.dp else 6.dp))
+                Text(
+                    text = topBarContent(year),
+                    maxLines = 1,
+                    modifier = Modifier
+                        .wrapContentSize(Alignment.Center)
+                        .alignBy(opticalCenterAlignment),
+                    style = TextStyle(fontSize = 15.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp),
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         } else {
             Row(
-                modifier = Modifier
-                    .requiredHeight(30.dp)
-                    .requiredWidth(IntrinsicSize.Max),
-                verticalAlignment = Alignment.Bottom
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 val formatWithSize = if (topBarForLowScreen) {
                     if (topBarForLowAndWidthScreen) {
@@ -141,17 +152,21 @@ fun TaskLayoutTopBar(
                 } else topBarContent(stringResource(R.string.top_bar_date))
                 Text(
                     text = formatWithSize,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .alignBy(opticalCenterAlignment),
                     maxLines = 1,
-                    fontSize = 24.sp,
-                    overflow = TextOverflow.Visible,
+                    style = TextStyle(fontSize = 24.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 24.sp),
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = modifier.width(10.dp))
                 Text(
                     text = topBarContent(year),
-                    modifier = Modifier.padding(bottom = 5.dp),
+                    modifier = Modifier.alignBy(opticalCenterAlignment),
                     maxLines = 1,
                     style = TextStyle(fontSize = 15.sp),
-                    autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = 15.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp),
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -186,31 +201,33 @@ fun TaskLayoutTopBar(
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
 
+    val horizontalSides = if (useNavigationRail(288.dp)) WindowInsetsSides.Start else WindowInsetsSides.Horizontal
+    val barWindowInsets = TopAppBarDefaults.windowInsets.only(
+        WindowInsetsSides.Top + WindowInsetsSides.Bottom + horizontalSides
+    )
+
     if (topBarForLowScreen) TopAppBar(
         title = title,
         actions = moreButton,
         colors = topBarColors,
         scrollBehavior = scrollBehavior,
+        expandedHeight = if (isUltraShortWindow()) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
         modifier = shadow,
-        windowInsets = TopAppBarDefaults.windowInsets.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.Left
-        ),
+        windowInsets = barWindowInsets,
     ) else {
         MediumTopAppBar(
             colors = topBarColors,
             title = title,
             actions = moreButton,
             scrollBehavior = scrollBehavior,
-            windowInsets = TopAppBarDefaults.windowInsets.only(
-                WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.Left
-            ),
+            windowInsets = barWindowInsets,
             modifier = if (topBarState.heightOffset == topBarState.heightOffsetLimit) shadow else modifier
         )
         val visible = topBarState.heightOffset >= topBarState.heightOffsetLimit * 0.58
         if (topBarState.heightOffset != topBarState.heightOffsetLimit) {
             AnimatedVisibility(
                 visible = visible,
-                modifier = Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets),
+                modifier = Modifier.windowInsetsPadding(barWindowInsets),
                 enter = expandHorizontally(
                     expandFrom = Alignment.CenterHorizontally
                 ) + fadeIn(
@@ -219,14 +236,16 @@ fun TaskLayoutTopBar(
                 exit = slideOutHorizontally() + fadeOut()
             ) {
                 Row(
-                    modifier = modifier.padding(top = 22.dp, start = 6.dp),
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .padding(top = 22.dp, start = 6.dp, end = 56.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Spacer(modifier = modifier.width(10.dp))
                     Text(
                         text = topBarContent(week),
                         maxLines = 1,
-                        fontSize = 22.sp,
+                        fontSize = 21.sp,
                         color = topBarColors.titleContentColor,
                         overflow = TextOverflow.Visible
                     )
@@ -239,21 +258,29 @@ fun TaskLayoutTopBar(
 
 @Composable
 private fun topBarContent(pattern: String): String {
-    val formatter = DateTimeFormatter.ofPattern(pattern, LocalLocale.current.platformLocale)
-    var dateTime by remember { mutableStateOf(LocalDate.now().format(formatter)) }
-    LaunchedEffect(Unit) { // Auto update date time when date change
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DAY_OF_YEAR, 1)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val setUpdateWaitingTime = calendar.timeInMillis - System.currentTimeMillis()
+    val locale = LocalLocale.current.platformLocale
+    val formatter = remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
+    var dateTime by remember(pattern, locale) { mutableStateOf(LocalDate.now().format(formatter)) }
+    LaunchedEffect(pattern, locale) { // Auto update date time when date change
+        dateTime = LocalDate.now().format(formatter)
         while (true) {
+            val calendar = Calendar.getInstance()
+            calendar.add(Calendar.DAY_OF_YEAR, 1)
+            calendar.set(Calendar.HOUR_OF_DAY, 0)
+            calendar.set(Calendar.MINUTE, 0)
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
+            val setUpdateWaitingTime = (calendar.timeInMillis - System.currentTimeMillis()).coerceAtLeast(1000L)
             delay(setUpdateWaitingTime.milliseconds)
             dateTime = LocalDate.now().format(formatter)
             Log.d("TaskLayoutTopBar", "date time text is updated")
         }
     }
     return dateTime
+}
+
+private val opticalCenterAlignment: (Measured) -> Int = { measured ->
+    val baseline = measured[FirstBaseline]
+    val halfHeight = measured.measuredHeight / 2
+    if (baseline != AlignmentLine.Unspecified) (halfHeight + baseline) / 2 else halfHeight
 }

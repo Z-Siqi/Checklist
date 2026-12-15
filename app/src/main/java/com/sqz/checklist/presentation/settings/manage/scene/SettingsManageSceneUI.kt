@@ -4,17 +4,20 @@ import android.view.View
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -43,6 +46,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -139,6 +145,7 @@ internal fun SettingsManageScope.SettingsManageSceneUI(
         !searchEnabled || matchesSettingsQuery(stringResource(key.title), query)
     }
 
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -148,7 +155,7 @@ internal fun SettingsManageScope.SettingsManageSceneUI(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
-            contentPadding = PaddingValues(bottom = 72.dp),
+            contentPadding = PaddingValues(bottom = 84.dp + navBarBottomPadding),
         ) {
             if (searchEnabled) {
                 item(key = "search", contentType = "search") {
@@ -202,9 +209,10 @@ private fun SearchField(
                 .heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val searchLabel = stringResource(R.string.search)
             Icon(
                 imageVector = Icons.Filled.Search,
-                contentDescription = stringResource(R.string.search),
+                contentDescription = null,
                 modifier = Modifier.padding(start = 12.dp),
             )
             BasicTextField(
@@ -212,13 +220,26 @@ private fun SearchField(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 10.dp, vertical = 12.dp)
-                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                    .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                    .semantics { contentDescription = searchLabel },
                 lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = TextStyle(
                     fontSize = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                 ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurfaceVariant),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorator = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (state.text.isEmpty()) {
+                            Text(
+                                text = searchLabel,
+                                fontSize = 20.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
             )
         }
     }
@@ -228,7 +249,9 @@ private fun SearchField(
 private fun CategoryTitle(text: String) {
     Text(
         text = text,
-        modifier = Modifier.padding(start = 12.dp, top = 16.dp),
+        modifier = Modifier
+            .padding(start = 12.dp, top = 16.dp)
+            .semantics { heading() },
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.ExtraBold,
         color = MaterialTheme.colorScheme.tertiary,

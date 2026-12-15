@@ -23,10 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.sqz.checklist.R
 import kotlinx.coroutines.delay
 import sqz.checklist.task.api.modify.TaskModify
+import kotlin.time.Duration.Companion.milliseconds
 
 /** This method expected to be called only within this package and its sub-packages. **/
 internal data class ItemContentData(
@@ -110,6 +116,9 @@ internal fun DetailDraggableList(
         )
     }
 
+    val moveUpLabel = stringResource(R.string.move_up)
+    val moveDownLabel = stringResource(R.string.move_down)
+
     LazyColumn(
         state = lazyListState,
         contentPadding = PaddingValues(4.dp),
@@ -121,6 +130,26 @@ internal fun DetailDraggableList(
             key = { _, item -> item.first },
         ) { index, item ->
             val isDragging = index == draggingIndex.value
+            val a11yModifier = if (draggable && localItems.value.size > 1) {
+                Modifier.semantics {
+                    customActions = buildList {
+                        if (index > 0) {
+                            add(CustomAccessibilityAction(moveUpLabel) {
+                                onMove(index, index - 1)
+                                true
+                            })
+                        }
+                        if (index < localItems.value.lastIndex) {
+                            add(CustomAccessibilityAction(moveDownLabel) {
+                                onMove(index, index + 1)
+                                true
+                            })
+                        }
+                    }
+                }
+            } else {
+                Modifier
+            }
             val itemModifier = if (isDragging) {
                 Modifier
                     .graphicsLayer {
@@ -135,8 +164,11 @@ internal fun DetailDraggableList(
                         scaleY = 1.05f
                         alpha = 0.9f
                     }
+                    .then(a11yModifier)
             } else {
-                Modifier.animateItem()
+                Modifier
+                    .animateItem()
+                    .then(a11yModifier)
             }
 
             val itemContentData = ItemContentData(
@@ -245,6 +277,6 @@ private fun DraggingIndexListener(
                 }
             }
         }
-        delay(16)
+        delay(16.milliseconds)
     }
 }

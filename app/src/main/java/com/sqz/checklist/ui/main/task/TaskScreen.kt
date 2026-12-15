@@ -45,7 +45,9 @@ import com.sqz.checklist.presentation.task.list.TaskListLayout
 import com.sqz.checklist.presentation.task.list.TaskListState
 import com.sqz.checklist.presentation.task.modify.TaskModifyLayout
 import com.sqz.checklist.presentation.task.modify.TaskModifyState
+import androidx.compose.ui.unit.dp
 import com.sqz.checklist.ui.common.ContentScaffold
+import com.sqz.checklist.ui.common.unit.useNavigationRail
 import com.sqz.checklist.ui.nav.group.home.HomeNavGroup
 import com.sqz.checklist.ui.nav.group.home.HomeNavGroupInterface
 import com.sqz.checklist.ui.nav.group.home.button.TaskExtendedButton
@@ -198,7 +200,9 @@ fun NavGraphBuilder.taskScreen(
                         onMenuClick = onMenuClick,
                     )
                 },
-                contentWindowInsets = WindowInsets.displayCutout.only(WindowInsetsSides.Left),
+                contentWindowInsets = WindowInsets.displayCutout.only(
+                    if (useNavigationRail(288.dp)) WindowInsetsSides.Start else WindowInsetsSides.Horizontal
+                ),
                 modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             ) {
                 Surface(

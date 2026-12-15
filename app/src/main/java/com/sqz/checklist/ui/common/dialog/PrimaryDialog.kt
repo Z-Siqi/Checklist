@@ -2,19 +2,19 @@ package com.sqz.checklist.ui.common.dialog
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.runtime.Composable
@@ -22,16 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.sqz.checklist.ui.common.unit.isLandscape
-import com.sqz.checklist.ui.common.unit.pxToDpInt
+import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
 import com.sqz.checklist.ui.theme.UISizeLimit
-import com.sqz.checklist.ui.theme.smallInLargestEdgeSize
-import com.sqz.checklist.ui.theme.smallInSmallestEdgeSize
 
 /**
  * A primary dialog composable that adapts its layout based on the screen size.
@@ -40,12 +38,8 @@ import com.sqz.checklist.ui.theme.smallInSmallestEdgeSize
  * On smaller screens, it switches to a full-screen [BasicAlertDialog] to improve usability
  * by arranging the content, title, icon, and buttons in a column.
  *
- * The screen size threshold is determined by `normalInLargestEdgeSize` and `normalInSmallestEdgeSize`
- * and considers the device's orientation (landscape or portrait).
- *
  * @see AlertDialog
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrimaryDialog(
     onDismissRequest: () -> Unit,
@@ -72,43 +66,42 @@ fun PrimaryDialog(
     },
     properties: DialogProperties = DialogProperties(),
 ) {
-    val containerSizePx = LocalWindowInfo.current.containerSize
-    val widthDp: Int = containerSizePx.width.pxToDpInt()
-    val heightDp: Int = containerSizePx.height.pxToDpInt()
-
-    val isSmallScreenSize: Boolean = if (isLandscape()) {
-        val heightRequired = heightDp < smallInSmallestEdgeSize
-        heightRequired
-    } else {
-        val widthRequired = widthDp < smallInSmallestEdgeSize
-        val heightRequired = heightDp < smallInLargestEdgeSize
-        widthRequired && heightRequired
-    }
+    val isSmallScreenSize: Boolean = isSmallScreenSizeForDialog()
+    val isUltraCompact: Boolean = isUltraCompactWidth() || isUltraShortWindow()
     if (isSmallScreenSize) {
         val contentFullScreen: @Composable (() -> Unit) = {
             Column(
                 modifier = modifier
                     .fillMaxSize()
-                    .padding(8.dp),
+                    .safeDrawingPadding()
+                    .padding(
+                        horizontal = if (isUltraCompact) 10.dp else 16.dp,
+                        vertical = if (isUltraCompact) 6.dp else 16.dp,
+                    ),
                 verticalArrangement = Arrangement.Bottom,
                 horizontalAlignment = Alignment.Start
             ) {
                 if (icon != null || title != null) Row(
                     modifier = Modifier
-                        .padding(bottom = 15.dp),
+                        .fillMaxWidth()
+                        .padding(bottom = if (isUltraCompact) 6.dp else 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     content = {
                         if (icon != null) icon()
                         if (title != null) title()
                     }
                 )
                 if (content != null) Column(
-                    modifier = Modifier.weight(1f) then contentScrollModifier
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f) then contentScrollModifier
                 ) { content() }
                 Row(
                     modifier = Modifier
-                        .weight(1f, false)
-                        .padding(top = 15.dp),
-                    verticalAlignment = Alignment.Bottom,
+                        .fillMaxWidth()
+                        .padding(top = if (isUltraCompact) 4.dp else 12.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                     content = {
                         if (dismissButton != null) dismissButton()
                         actionButton()
@@ -145,13 +138,10 @@ fun PrimaryDialog(
             } else null,
             text = if (content != null) {
                 {
-                    BoxWithConstraints {
-                        val textModifier = Modifier.let {
-                            if (maxHeight < 85.dp) it then contentScrollModifier else it
-                        }
-                        Column(modifier = textModifier.requiredHeightIn(min = 50.dp)) {
-                            UISizeLimit(content = content)
-                        }
+                    Column(
+                        modifier = contentScrollModifier.heightIn(min = 48.dp)
+                    ) {
+                        UISizeLimit(content = content)
                     }
                 }
             } else null,

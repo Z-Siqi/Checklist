@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.presentation.settings.manage.SettingsManageScope
+import com.sqz.checklist.ui.theme.UISizeLimit
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Suppress("UnusedReceiverParameter")
@@ -46,7 +49,7 @@ internal fun SettingsManageScope.SettingText(
     text: String,
     modifier: Modifier = Modifier,
     supporting: Boolean = false,
-    color: Color = if (supporting) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.secondary,
+    color: Color = if (supporting) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary,
     textAlign: TextAlign? = null,
 ) {
     Text(
@@ -70,7 +73,14 @@ internal fun SettingsManageScope.SwitchSetting(
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .heightIn(min = 48.dp)
+            .clip(ShapeDefaults.Medium)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
@@ -79,9 +89,9 @@ internal fun SettingsManageScope.SwitchSetting(
             text = title,
             modifier = Modifier
                 .weight(1f)
-                .widthIn(min = 160.dp),
+                .widthIn(min = 110.dp),
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -139,7 +149,7 @@ internal fun SettingsManageScope.DropdownSetting(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .widthIn(min = 180.dp),
+                .widthIn(min = 110.dp),
         ) {
             SettingText(title)
             supportingText?.let { SettingText(text = it, supporting = true) }
@@ -166,14 +176,16 @@ internal fun SettingsManageScope.DropdownSetting(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.widthIn(min = 85.dp, max = 280.dp),
             ) {
-                options.forEachIndexed { index, option ->
-                    DropdownMenuItem(
-                        text = { Text(option) },
-                        onClick = {
-                            expanded = false
-                            onOptionSelected(index)
-                        },
-                    )
+                UISizeLimit {
+                    options.forEachIndexed { index, option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                expanded = false
+                                onOptionSelected(index)
+                            },
+                        )
+                    }
                 }
             }
         }
