@@ -40,13 +40,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.presentation.task.modify.dialog.detail.getTypeTextRid
 import com.sqz.checklist.ui.common.TextTooltipBox
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-internal fun DetailListItem(
+internal fun TaskModifyScope.DetailListItem(
     itemContentData: ItemContentData,
     onDescriptionChanged: (index: Int, name: String?) -> Unit,
     onListItemSelect: (index: Int) -> Unit,
@@ -218,13 +219,15 @@ private fun DetailListItemPreview() {
         ),
         itemModifier = Modifier
     )
-    DetailListItem(
-        itemContentData = itemContentData,
-        onDescriptionChanged = { _, _ -> },
-        onListItemSelect = {},
-        onRemove = {},
-        dragMode = false,
-        clearFocusState = remember { mutableStateOf(false) },
-        isSmallScreenSize = false,
-    )
+    with(object : TaskModifyScope {}) {
+        DetailListItem(
+            itemContentData = itemContentData,
+            onDescriptionChanged = { _, _ -> },
+            onListItemSelect = {},
+            onRemove = {},
+            dragMode = false,
+            clearFocusState = remember { mutableStateOf(false) },
+            isSmallScreenSize = false,
+        )
+    }
 }

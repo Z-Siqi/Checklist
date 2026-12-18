@@ -56,7 +56,14 @@
     <string name="input">輸入</string>
     <string name="plan_something">計劃些什麼…</string>
     <string name="recently_reminded">最近提醒的任務</string>
+    <string name="reminded">已提醒</string>
     <string name="task_reminded_time">任務已提醒於: %1$s</string>
+    <string name="top_bar_toggle_year">切換顯示日期與年份</string>
+    <string name="hour_label">時</string>
+    <string name="minute_label">分</string>
+    <string name="year_label">年</string>
+    <string name="month_label">月</string>
+    <string name="day_label">日</string>
     <string name="cancel_highlight">取消突出顯示</string>
     <string name="search">搜索</string>
     <string name="create_as_pin">建立為固定的任務</string>
@@ -178,4 +185,6 @@
     <string name="theme_dark">深色</string>
     <string name="theme_follow_system">跟隨系統</string>
     <string name="theme_reverse">與系統相反</string>
+    <string name="decrease_value">減少%1$s</string>
+    <string name="increase_value">增加%1$s</string>
 </resources>

@@ -30,13 +30,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TextTypeStateCard(
+internal fun TaskModifyScope.TextTypeStateCard(
     clearFocusState: MutableState<Boolean>,
     textState: TaskModify.Detail.TypeState.Text,
     onStateChange: (TaskModify.Detail.TypeState.Text) -> Unit,
@@ -109,7 +111,7 @@ internal fun TextTypeStateCard(
 
 @Preview
 @Composable
-private fun TextTypeStateCardPreview() {
+private fun TextTypeStateCardPreview() = with(object : TaskModifyScope {}) {
     TextTypeStateCard(
         clearFocusState = remember { mutableStateOf(false) },
         textState = TaskModify.Detail.TypeState.Text("Preview Text"),

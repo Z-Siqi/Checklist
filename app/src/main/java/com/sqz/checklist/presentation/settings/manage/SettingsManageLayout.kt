@@ -1,11 +1,13 @@
 package com.sqz.checklist.presentation.settings.manage
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sqz.checklist.assembly.settings.SettingsAssembly
 import com.sqz.checklist.presentation.settings.manage.scene.SettingsManageSceneUI
@@ -27,6 +29,7 @@ fun SettingsManageLayout(
     searchEnabled: Boolean,
     onSearchCancelled: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: SettingsManageViewModel = settingsManageViewModel(),
 ) {
     val settings by viewModel.state.collectAsState()
@@ -37,6 +40,7 @@ fun SettingsManageLayout(
             searchEnabled = searchEnabled,
             onSearchCancelled = onSearchCancelled,
             view = LocalView.current,
+            contentPadding = contentPadding,
             modifier = modifier,
         )
     }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
 import sqz.checklist.data.database.repository.history.TaskHistoryRepository
+import sqz.checklist.data.database.repository.reminder.TaskReminderRepository
 import sqz.checklist.data.database.repository.task.TaskRepository
 import sqz.checklist.data.storage.manager.StorageManager
 import sqz.checklist.task.api.info.TaskInfo
@@ -15,8 +16,9 @@ import sqz.checklist.task.impl.modify.TaskModifyImpl
 
 fun taskInfoProvider(
     taskRepository: TaskRepository,
+    taskReminderRepository: TaskReminderRepository,
 ): TaskInfo {
-    return TaskInfoImpl(taskRepository)
+    return TaskInfoImpl(taskRepository, taskReminderRepository)
 }
 
 fun taskListProvider(

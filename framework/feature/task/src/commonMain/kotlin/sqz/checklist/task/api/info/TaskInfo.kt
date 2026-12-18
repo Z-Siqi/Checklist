@@ -52,7 +52,12 @@ interface TaskInfo {
         data class TaskAndDetail(val pinChangeAllowed: Boolean = false) : Config
     }
 
-    /** The data for the external method to use. **/
+    /**
+     * The data for the external method to use.
+     *
+     * `remindedTime` is the reminder timestamp (epoch millis) when the task has already been
+     * reminded, otherwise `null`.
+     */
     sealed interface TaskInfoData {
 
         data object None : TaskInfoData
@@ -60,6 +65,7 @@ interface TaskInfo {
         data class TaskOnly(
             val task: Task,
             val pinChangeAllowed: Boolean,
+            val remindedTime: Long? = null,
         ) : TaskInfoData
 
         data class DetailOnly(
@@ -70,6 +76,7 @@ interface TaskInfo {
             val task: Task,
             val detail: List<DetailInfoState>,
             val pinChangeAllowed: Boolean,
+            val remindedTime: Long? = null,
         ) : TaskInfoData
     }
 

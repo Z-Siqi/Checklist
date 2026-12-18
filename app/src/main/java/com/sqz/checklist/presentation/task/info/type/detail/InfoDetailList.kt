@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import com.sqz.checklist.ui.common.unit.isUltraShortWindow
@@ -43,7 +44,7 @@ import sqz.checklist.task.api.info.TaskInfo.DetailInfoState
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-internal fun InfoDetailList(
+internal fun TaskInfoScope.InfoDetailList(
     details: List<DetailInfoState>,
     onSelected: (index: Int) -> Unit,
     onDismissRequest: () -> Unit,
@@ -213,7 +214,7 @@ private fun ThisTitle() {
 
 @Preview
 @Composable
-private fun InfoDetailListPreview() {
+private fun InfoDetailListPreview() = with(object : TaskInfoScope {}) {
     InfoDetailList(
         details = listOf(
             DetailInfoState(

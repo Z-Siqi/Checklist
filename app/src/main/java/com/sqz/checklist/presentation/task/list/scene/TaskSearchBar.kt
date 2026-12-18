@@ -34,12 +34,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun TaskSearchBar(
+internal fun TaskListScope.TaskSearchBar(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -64,7 +66,12 @@ internal fun TaskSearchBar(
             Icon(
                 modifier = Modifier.padding(start = 10.dp),
                 imageVector = Icons.Filled.Search,
-                contentDescription = null
+                contentDescription = null,
+                tint = if (textFieldState.text.isEmpty()) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
             BasicTextField(
                 modifier = Modifier
@@ -95,7 +102,7 @@ internal fun TaskSearchBar(
                             Text(
                                 text = searchLabel,
                                 fontSize = searchFontSize,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.52f),
                             )
                         }
                         innerTextField()

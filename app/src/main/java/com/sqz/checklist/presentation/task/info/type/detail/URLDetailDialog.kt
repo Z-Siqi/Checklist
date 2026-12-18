@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.UrlText
 import com.sqz.checklist.ui.common.unit.pxToDp
@@ -42,7 +43,7 @@ import sqz.checklist.task.api.info.TaskInfo
  * @throws ClassCastException if the detail type is not [TaskInfo.DetailInfoState.DetailType.URL].
  */
 @Composable
-internal fun URLDetailDialog(
+internal fun TaskInfoScope.URLDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
@@ -144,7 +145,7 @@ private fun ThisDialogButton(onClick: () -> Unit) {
 
 @Preview
 @Composable
-private fun URLDetailDialogPreview() {
+private fun URLDetailDialogPreview() = with(object : TaskInfoScope {}) {
     URLDetailDialog(
         detail = TaskInfo.DetailInfoState(
             detailDescription = "To the MOON!",

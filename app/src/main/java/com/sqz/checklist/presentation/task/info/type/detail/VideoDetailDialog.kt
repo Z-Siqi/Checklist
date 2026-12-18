@@ -35,6 +35,7 @@ import chaintech.videoplayer.model.VideoPlayerConfig
 import chaintech.videoplayer.ui.video.VideoPlayerComposable
 import com.sqz.checklist.R
 import com.sqz.checklist.common.media.openVideoBySystem
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.dialog.ProcessingDialog
@@ -48,7 +49,7 @@ import sqz.checklist.task.api.info.TaskInfo
  * @throws ClassCastException if the detail type is not [TaskInfo.DetailInfoState.DetailType.Video].
  */
 @Composable
-internal fun VideoDetailDialog(
+internal fun TaskInfoScope.VideoDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
@@ -95,7 +96,7 @@ internal fun VideoDetailDialog(
 }
 
 @Composable
-private fun VideoCard(videoUri: Uri, context: android.content.Context) {
+private fun TaskInfoScope.VideoCard(videoUri: Uri, context: android.content.Context) {
     val isUriAccessible: Boolean = remember(videoUri) {
         try {
             context.contentResolver.openInputStream(videoUri)?.use { true } ?: false
@@ -166,7 +167,7 @@ private fun ThisDialogButtons(onOpenExternalClick: () -> Unit, onCancelClick: ()
 
 @Preview
 @Composable
-private fun VideoDetailDialogPreview() {
+private fun VideoDetailDialogPreview() = with(object : TaskInfoScope {}) {
     VideoDetailDialog(
         detail = TaskInfo.DetailInfoState(
             detailDescription = "Test Video",

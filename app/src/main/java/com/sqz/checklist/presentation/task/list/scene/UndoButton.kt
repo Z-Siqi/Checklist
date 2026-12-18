@@ -22,10 +22,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun UndoButton(
+internal fun TaskListScope.UndoButton(
     view: View,
     onClick: (Context) -> Unit,
     modifier: Modifier = Modifier,
@@ -68,7 +70,7 @@ internal fun UndoButton(
 
 @Preview
 @Composable
-private fun UndoButtonPreview() {
+private fun UndoButtonPreview() = with(object : TaskListScope {}) {
     val v = LocalView.current
     UndoButton(v, {})
 }

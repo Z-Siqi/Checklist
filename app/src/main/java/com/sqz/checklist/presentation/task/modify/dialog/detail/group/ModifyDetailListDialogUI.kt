@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.presentation.task.modify.dialog.detail.DetailModifyDialogScaffold
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
@@ -39,8 +40,9 @@ import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDp
 import sqz.checklist.task.api.modify.TaskModify.Detail
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun ModifyDetailListDialogUI(
+internal fun TaskModifyScope.ModifyDetailListDialogUI(
     allowAddToList: Boolean,
     isModified: Boolean,
     onDismissRequest: () -> Unit,
@@ -102,7 +104,7 @@ fun ModifyDetailListDialogUI(
 
 
 @Composable
-private fun DetailList(
+private fun TaskModifyScope.DetailList(
     clearFocusState: MutableState<Boolean>,
     dragMode: Boolean,
     onDescriptionChanged: (index: Int, name: String?) -> Unit,
@@ -249,18 +251,20 @@ private fun ModifyDetailListDialogUIPreview() {
         )
     }
     Surface(modifier = Modifier.fillMaxSize()) {
-        ModifyDetailListDialogUI(
-            allowAddToList = true,
-            isModified = false,
-            onDismissRequest = {},
-            onDismiss = {},
-            onConfirm = {},
-            onAddNewDetail = {},
-            onListItemSelect = {},
-            onDescriptionChanged = { _, _ -> },
-            onItemMoved = { _, _ -> },
-            onItemRemove = {},
-            detailState = detailState,
-        )
+        with(object : TaskModifyScope {}) {
+            ModifyDetailListDialogUI(
+                allowAddToList = true,
+                isModified = false,
+                onDismissRequest = {},
+                onDismiss = {},
+                onConfirm = {},
+                onAddNewDetail = {},
+                onListItemSelect = {},
+                onDescriptionChanged = { _, _ -> },
+                onItemMoved = { _, _ -> },
+                onItemRemove = {},
+                detailState = detailState,
+            )
+        }
     }
 }

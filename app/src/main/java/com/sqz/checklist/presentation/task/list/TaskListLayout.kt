@@ -44,6 +44,11 @@ import sqz.checklist.data.database.repository.task.TaskRepositoryFake
 import sqz.checklist.task.api.list.TaskList
 import sqz.checklist.task.api.list.model.TaskItemModel
 
+/** Marker receiver that keeps task-list-only composables out of unrelated code completion. */
+internal interface TaskListScope
+
+private object TaskListScopeInstance : TaskListScope
+
 /**
  * Top layout of TaskList.kt
  */
@@ -72,13 +77,16 @@ fun TaskListLayout(
             viewModel.isListEmpty().collectAsState(false).value.let {
                 if (it) EmptyListText()
             }
-            TaskListSceneUI(
-                viewModel = viewModel,
-                onSearchCancel = { externalRequest(TaskListRequest.SearchProcessed(false)) },
-                view = view,
-                feedback = feedback,
-                lazyListState = lazyListState
-            )
+            with(TaskListScopeInstance) {
+                TaskListSceneUI(
+                    viewModel = viewModel,
+                    onSearchCancel = { externalRequest(TaskListRequest.SearchProcessed(false)) },
+                    view = view,
+                    feedback = feedback,
+                    lazyListState = lazyListState,
+                    listModifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
     }
     if (listState is TaskListState.IsRefreshListRequest) LaunchedEffect(Unit) {

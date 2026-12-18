@@ -30,6 +30,11 @@ import sqz.checklist.model.settings.MediaSettings
 import sqz.checklist.task.api.modify.TaskModify
 import kotlin.time.Duration.Companion.milliseconds
 
+/** Marker receiver that keeps task-modify-only composables out of unrelated code completion. */
+internal interface TaskModifyScope
+
+private object TaskModifyScopeInstance : TaskModifyScope
+
 /**
  * Composable function for a dialog to add or edit a task.
  *
@@ -107,22 +112,24 @@ fun TaskModifyLayout(
 
     // Modify Dialog
     if (taskModify.state == TaskModify.State.Modify) {
-        if (viewModel.showTaskDialog.collectAsState().value) {
-            TaskModifyForTaskUI(
-                onConfirm = {
-                    isConfirm.value = true
-                    viewModel.confirmModify(requestReminder) { onFinished(it) }
-                },
-                viewModel = viewModel,
-                modifier = modifier,
-            )
-        } else {
-            TaskModifyForDetailUI(
-                mediaSettings = mediaSettings,
-                viewModel = viewModel,
-                feedback = feedback,
-                modifier = modifier,
-            )
+        with(TaskModifyScopeInstance) {
+            if (viewModel.showTaskDialog.collectAsState().value) {
+                TaskModifyForTaskUI(
+                    onConfirm = {
+                        isConfirm.value = true
+                        viewModel.confirmModify(requestReminder) { onFinished(it) }
+                    },
+                    viewModel = viewModel,
+                    modifier = modifier,
+                )
+            } else {
+                TaskModifyForDetailUI(
+                    mediaSettings = mediaSettings,
+                    viewModel = viewModel,
+                    feedback = feedback,
+                    modifier = modifier,
+                )
+            }
         }
     }
 }

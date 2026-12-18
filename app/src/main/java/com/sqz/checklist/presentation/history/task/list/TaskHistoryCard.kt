@@ -46,14 +46,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.history.task.TaskHistoryScope
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import kotlinx.datetime.LocalDate
 import sqz.checklist.common.KmpLocalDatePatternFormatter
 import sqz.checklist.common.TimestampHelper
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun TaskHistoryCard(
+internal fun TaskHistoryScope.TaskHistoryCard(
     historyLong: Long,
     taskDescription: String,
     createDate: LocalDate,

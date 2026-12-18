@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ShapeDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -44,9 +46,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.ui.common.TextTooltipBox
-import com.sqz.checklist.ui.common.unit.CardHeight
+import com.sqz.checklist.ui.common.unit.formatTaskCreateDateText
+import com.sqz.checklist.ui.common.unit.formatTaskRemindedDescription
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
+import com.sqz.checklist.ui.common.unit.taskCardDescriptionHeight
+import com.sqz.checklist.ui.common.unit.taskCardSubTitleRowHeight
+import kotlinx.datetime.LocalDate
+import java.util.Calendar
 import kotlin.math.min
 
 /** This method expected to be called only within this package and its sub-packages. **/
@@ -60,11 +68,25 @@ internal object TaskCardScaffold {
         val titleEndRowButton: @Composable () -> Unit,
     )
 
+    @Immutable
+    internal enum class SubTitleKind {
+        CreateDate,
+        Reminded,
+    }
+
+    @Immutable
+    internal data class CompactFallback(
+        val label: String,
+        val tooltip: String,
+    )
+
     @Stable
     internal data class SubTitleState(
         val text: String,
+        val kind: SubTitleKind = SubTitleKind.CreateDate,
         val textTooltip: String = text,
         val tooltipEnabled: Boolean = false,
+        val compactFallback: CompactFallback? = null,
         val subTitleEndRowButtons: @Composable () -> Unit,
     )
 
@@ -84,8 +106,9 @@ internal object TaskCardScaffold {
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun TaskCardScaffold(
+internal fun TaskListScope.TaskCardScaffold(
     titleState: TaskCardScaffold.TitleState,
     subTitleState: TaskCardScaffold.SubTitleState,
     backgroundColor: Color,
@@ -93,11 +116,7 @@ internal fun TaskCardScaffold(
     backgroundShape: TaskCardScaffold.BgShape,
     modifier: Modifier,
 ) {
-    val density = LocalDensity.current
-    val bottomRowHeight = maxOf(
-        CardHeight.dp * 0.38f,
-        with(density) { ((14.sp).toPx() * 2.5f).toDp() },
-    )
+    val bottomRowHeight = taskCardSubTitleRowHeight()
     TaskCardBackground(
         color = backgroundColor,
         border = backgroundBorder,
@@ -124,9 +143,7 @@ internal fun TaskCardScaffold(
             verticalAlignment = Alignment.Bottom
         ) {
             TaskSubDescription(
-                text = subTitleState.text,
-                tooltipText = subTitleState.textTooltip,
-                enableTooltip = subTitleState.tooltipEnabled,
+                subTitleState = subTitleState,
                 maxHeightDp = bottomRowHeight,
                 modifier = Modifier.weight(1f)
             )
@@ -142,8 +159,7 @@ private fun TaskDescription(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val twoLinesHeightDp =
-        with(LocalDensity.current) { ((21.sp).toPx() * 2.5f).toDp() }
+    val twoLinesHeightDp = taskCardDescriptionHeight()
     Card(
         modifier = modifier.padding(top = 8.dp),
         colors = CardDefaults.cardColors(Color.Transparent),
@@ -173,17 +189,67 @@ private fun TaskDescription(
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { overflowState = it.hasVisualOverflow },
                 maxLines = 2,
-                fontWeight = FontWeight.Normal, //FontWeight.Medium
+                fontWeight = FontWeight.Normal,
             )
         }
     }
 }
 
+private val nonBreakingDateRegex = Regex("(\\d{1,2}) (\\p{Alpha}+) (\\d{4})")
+private val canonicalSampleDate = LocalDate(2026, 8, 28)
+
+private fun normalizeTaskDateLineBreaks(text: String): String =
+    text.replace(nonBreakingDateRegex, "$1\u00A0$2\u00A0$3")
+
+@Composable
+private fun taskCardSubTitleStyle(): TextStyle = TextStyle(
+    fontWeight = FontWeight.Bold,
+    fontSize = 12.sp,
+    lineHeight = 14.sp,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+)
+
+@Composable
+private fun canonicalSubTitleSample(kind: TaskCardScaffold.SubTitleKind): String = when (kind) {
+    TaskCardScaffold.SubTitleKind.CreateDate -> formatTaskCreateDateText(canonicalSampleDate)
+    TaskCardScaffold.SubTitleKind.Reminded -> {
+        val sampleMillis = remember {
+            Calendar.getInstance().apply {
+                set(2026, Calendar.AUGUST, 28, 22, 30, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+        formatTaskRemindedDescription(sampleMillis)
+            ?: formatTaskCreateDateText(canonicalSampleDate)
+    }
+}
+
+@Composable
+private fun doesCanonicalTaskDateFit(
+    canonicalText: String,
+    maxWidthPx: Int,
+    maxHeightPx: Int,
+): Boolean {
+    if (maxWidthPx <= 0 || maxHeightPx <= 0) return false
+    val measurer = rememberTextMeasurer()
+    val style = taskCardSubTitleStyle()
+    val normalized = remember(canonicalText) { normalizeTaskDateLineBreaks(canonicalText) }
+    return remember(normalized, style, maxWidthPx, maxHeightPx) {
+        val result = measurer.measure(
+            text = AnnotatedString(normalized),
+            style = style,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            constraints = Constraints(maxWidth = maxWidthPx, maxHeight = maxHeightPx),
+        )
+        !result.hasVisualOverflow
+    }
+}
+
 @Composable
 private fun TaskSubDescription(
-    text: String,
-    tooltipText: String,
-    enableTooltip: Boolean,
+    subTitleState: TaskCardScaffold.SubTitleState,
     maxHeightDp: Dp,
     modifier: Modifier,
 ) {
@@ -192,50 +258,65 @@ private fun TaskSubDescription(
         modifier = modifier.heightIn(max = maxHeightDp),
         contentAlignment = Alignment.BottomStart
     ) {
-        val measurer = rememberTextMeasurer()
-        val raw = text.replace(
-            Regex("(\\d{1,2}) (\\p{Alpha}+) (\\d{4})"), "$1\u00A0$2\u00A0$3"
-        )
-        val normalStyle = TextStyle(
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-            lineHeight = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            platformStyle = PlatformTextStyle(includeFontPadding = false)
-        )
-        val smallStyle = normalStyle.copy(
-            fontSize = 12.sp / 1.8f,
-            lineHeight = 14.sp / 1.8f
-        )
-        val maxW = constraints.maxWidth
-        val maxH = min(constraints.maxHeight, with(density) { maxHeightDp.roundToPx() })
-        val fitsNormal = remember(raw, maxW, maxH) {
-            val result = measurer.measure(
-                text = AnnotatedString(raw),
-                style = normalStyle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                constraints = Constraints(maxWidth = maxW, maxHeight = maxH)
-            )
-            !result.hasVisualOverflow
+        val normalStyle = taskCardSubTitleStyle()
+        val raw = remember(subTitleState.text) {
+            normalizeTaskDateLineBreaks(subTitleState.text)
         }
-        val finalText = if (fitsNormal) raw else raw.replace("\n", "")
-        val finalStyle = if (fitsNormal) normalStyle else smallStyle
-        TextTooltipBox(
-            text = tooltipText,
-            enable = enableTooltip
-        ) {
-            Text(
-                text = finalText,
-                style = finalStyle,
-                maxLines = 2,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 5.sp,
-                    maxFontSize = finalStyle.fontSize
-                ),
-                overflow = TextOverflow.Visible,
-                modifier = Modifier.padding(start = 5.dp, bottom = 3.dp)
-            )
+        val availableWidthPx = (constraints.maxWidth - with(density) { 11.dp.roundToPx() })
+            .coerceAtLeast(0)
+        val availableHeightPx = (
+            min(constraints.maxHeight, with(density) { maxHeightDp.roundToPx() }) -
+                with(density) { 3.dp.roundToPx() }
+            ).coerceAtLeast(0)
+        val fitsNormal = doesCanonicalTaskDateFit(
+            canonicalText = canonicalSubTitleSample(subTitleState.kind),
+            maxWidthPx = availableWidthPx,
+            maxHeightPx = availableHeightPx,
+        )
+        if (fitsNormal) {
+            TextTooltipBox(
+                text = subTitleState.textTooltip,
+                enable = subTitleState.tooltipEnabled
+            ) {
+                Text(
+                    text = raw,
+                    style = normalStyle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 5.dp, end = 6.dp, bottom = 3.dp)
+                )
+            }
+        } else if (subTitleState.compactFallback != null) {
+            TextTooltipBox(
+                text = subTitleState.compactFallback.tooltip,
+                enable = true,
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f),
+                    ),
+                    modifier = Modifier.padding(start = 5.dp, end = 6.dp, bottom = 3.dp),
+                ) {
+                    Text(
+                        text = subTitleState.compactFallback.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 9.sp,
+                            maxFontSize = 12.sp,
+                        ),
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
         }
     }
 }

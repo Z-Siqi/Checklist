@@ -1,25 +1,25 @@
 package com.sqz.checklist.presentation.history.task.dialog
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.history.task.TaskHistoryScope
 import com.sqz.checklist.ui.common.dialog.PrimaryDialog
 
-enum class WarnType {
+/** This method expected to be called only within this package and its sub-packages. **/
+internal enum class WarnType {
     DeleteAll, RedoAll
 }
 
+/** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-fun DoAllWarnDialogUI(
+internal fun TaskHistoryScope.DoAllWarnDialogUI(
     warnType: WarnType,
     onDismissRequest: () -> Unit,
     onConfirmRequest: () -> Unit,
@@ -43,8 +43,7 @@ private fun DoAllWarnDialogScaffold(
 ) {
     PrimaryDialog(
         onDismissRequest = onDismissRequest,
-        actionButton = {
-            Spacer(modifier = Modifier.weight(1f))
+        dismissButton = {
             TextButton(onClick = onDismissRequest) {
                 Text(
                     text = stringResource(R.string.cancel),
@@ -52,7 +51,8 @@ private fun DoAllWarnDialogScaffold(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+        },
+        actionButton = {
             TextButton(onClick = onConfirmRequest) {
                 Text(
                     text = stringResource(R.string.confirm),

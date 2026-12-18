@@ -49,6 +49,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.sqz.checklist.R
 import com.sqz.checklist.common.AndroidEffectFeedback
 import com.sqz.checklist.common.media.openPictureBySystem
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.dialog.ProcessingDialog
@@ -64,7 +65,7 @@ import kotlin.math.max
  * @throws ClassCastException if the detail type is not [TaskInfo.DetailInfoState.DetailType.Picture].
  */
 @Composable
-internal fun PictureDetailDialog(
+internal fun TaskInfoScope.PictureDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
@@ -113,7 +114,7 @@ internal fun PictureDetailDialog(
 }
 
 @Composable
-private fun PictureCard(
+private fun TaskInfoScope.PictureCard(
     pictureUri: Uri,
     pictureName: String,
     modifier: Modifier = Modifier
@@ -241,7 +242,7 @@ private fun ThisDialogButtons(onOpenExternalClick: () -> Unit, onCancelClick: ()
 
 @Preview
 @Composable
-private fun PictureDetailDialogPreview() {
+private fun PictureDetailDialogPreview() = with(object : TaskInfoScope {}) {
     PictureDetailDialog(
         detail = TaskInfo.DetailInfoState(
             detailDescription = "test",

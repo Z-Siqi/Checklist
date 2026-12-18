@@ -3,7 +3,6 @@ package com.sqz.checklist.presentation.task.list.scene
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.presentation.task.list.TaskListViewModel
 import com.sqz.checklist.presentation.task.list.scene.item.TaskCardUI
 import com.sqz.checklist.ui.common.unit.useNavigationRail
@@ -52,13 +54,15 @@ import sqz.checklist.task.api.list.TaskList
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun BoxScope.TaskListSceneUI(
+internal fun TaskListScope.TaskListSceneUI(
     viewModel: TaskListViewModel,
     onSearchCancel: () -> Unit,
     view: android.view.View,
     feedback: EffectFeedback,
     lazyListState: LazyListState = rememberLazyListState(),
+    listModifier: Modifier = Modifier,
 ) {
     val listInventory by viewModel.listInventory.collectAsState().also {
         if (it.value is TaskList.Inventory.Loading) {
@@ -66,7 +70,7 @@ fun BoxScope.TaskListSceneUI(
         }
     }
 
-    Box(modifier = Modifier.align(Alignment.TopCenter)) {
+    Box(modifier = listModifier) {
         if (listInventory is TaskList.Inventory.Default) {
             DefaultList(
                 scrollState = lazyListState,
@@ -120,7 +124,7 @@ fun BoxScope.TaskListSceneUI(
 private val listVerticalGap = 12.dp
 
 @Composable
-private fun DefaultList(
+private fun TaskListScope.DefaultList(
     scrollState: LazyListState,
     listData: TaskList.Inventory.Default,
     view: android.view.View,
@@ -243,7 +247,7 @@ private fun LazyListScope.defaultListTitleItem(
 }
 
 @Composable
-private fun SearchList(
+private fun TaskListScope.SearchList(
     scrollState: LazyListState,
     listData: TaskList.Inventory.Search,
     onSearchCancel: () -> Unit,
@@ -280,16 +284,20 @@ private fun SearchList(
         )
     }
 
+    val density = LocalDensity.current
+    var measuredSearchBarHeightPx by remember { mutableIntStateOf(0) }
+    val fallbackSearchBarHeight: Dp = 42.dp + with(density) { ((24.sp).toPx() * 1.5f).toDp() }
+    val searchBarHeight: Dp = if (measuredSearchBarHeightPx > 0) {
+        with(density) { measuredSearchBarHeightPx.toDp() } + listVerticalGap
+    } else {
+        fallbackSearchBarHeight
+    }
+
     LazyColumn(
         state = scrollState,
         contentPadding = navBarsPaddingValues,
     ) {
         item {
-            val searchBarHeight: Dp = LocalDensity.current.let { density ->
-                val paddingHeight = 42.dp
-                val textHeightDp = with(density) { ((24.sp).toPx() * 1.5f).toDp() }
-                paddingHeight + textHeightDp
-            }
             Spacer(
                 modifier = Modifier.height(searchBarHeight - (searchBarHeight * foldHideProgress))
             )
@@ -315,6 +323,7 @@ private fun SearchList(
         TaskSearchBar(
             searchQuery = searchQuery,
             onSearchQueryChange = viewModel::onSearchQueryChange,
+            modifier = Modifier.onSizeChanged { measuredSearchBarHeightPx = it.height },
         )
     }
 }

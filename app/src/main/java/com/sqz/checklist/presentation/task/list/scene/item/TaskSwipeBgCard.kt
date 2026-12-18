@@ -25,11 +25,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.presentation.task.list.scene.SwipeBackContentState
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun TaskSwipeBgCard(
+internal fun TaskListScope.TaskSwipeBgCard(
     state: SwipeBackContentState,
     horizontalPaddingValue: Dp,
     shape: Shape = ShapeDefaults.ExtraLarge

@@ -26,9 +26,11 @@ fun Modifier.verticalColumnScrollbar(
         val topBottom = if (topBottomPadding == 0f) 0f else topBottomPadding / 2
         // Draw the column's content
         drawContent()
+        val maxScroll = scrollState.maxValue
+        if (maxScroll <= 0 || maxScroll == Int.MAX_VALUE) return@drawWithContent
         // Dimensions and calculations
         val viewportHeight = this.size.height - topBottomPadding
-        val totalContentHeight = scrollState.maxValue.toFloat() + viewportHeight
+        val totalContentHeight = maxScroll.toFloat() + viewportHeight
         val scrollValue = scrollState.value.toFloat()
         // Compute scrollbar height and position
         val scrollBarHeight =

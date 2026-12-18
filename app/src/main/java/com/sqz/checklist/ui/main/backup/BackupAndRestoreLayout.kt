@@ -26,19 +26,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -56,8 +50,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -69,10 +61,15 @@ import com.sqz.checklist.common.storage.AppDataIO
 import com.sqz.checklist.common.storage.ExportTaskDatabase
 import com.sqz.checklist.common.storage.IOdbState
 import com.sqz.checklist.common.storage.ImportTaskDatabase
-import sqz.checklist.data.preferences.PreferencesInCache
+import com.sqz.checklist.ui.common.dialog.ProcessingDialog
 import com.sqz.checklist.ui.common.unit.isLandscape
 import com.sqz.checklist.ui.common.unit.isUltraShortWindow
-import com.sqz.checklist.ui.theme.UISizeLimit
+import sqz.checklist.data.preferences.PreferencesInCache
+
+/** Marker receiver that keeps backup-and-restore-only composables out of unrelated code completion. */
+internal interface BackupAndRestoreScope
+
+private object BackupAndRestoreScopeInstance : BackupAndRestoreScope
 
 /**
  * Backup & Restore layout
@@ -105,9 +102,9 @@ fun BackupAndRestoreLayout(
 
     val backupCardLayout: @Composable ColumnScope.() -> Unit = {
         var mode by remember { mutableIntStateOf(cache.backupOption()) }
-        val list = listOf(
-            ListData(0, stringResource(R.string.export_to_file)),
-            ListData(1, stringResource(R.string.export_by_share))
+        val options = listOf(
+            BackupMethodOption(0, stringResource(R.string.export_to_file)),
+            BackupMethodOption(1, stringResource(R.string.export_by_share))
         )
         Text(
             text = stringResource(R.string.select_backup_method),
@@ -117,41 +114,30 @@ fun BackupAndRestoreLayout(
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium
         )
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp)
-        ) {
-            list.forEach { index ->
-                SegmentedButton(
-                    selected = index.index == mode,
-                    onClick = {
-                        mode = cache.backupOption(index.index)
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index.index, count = list.size
-                    ),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        text = index.string,
-                        maxLines = 2,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        with(BackupAndRestoreScopeInstance) {
+            BackupMethodSelector(
+                options = options,
+                selectedIndex = mode,
+                onSelect = { mode = cache.backupOption(it) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            )
         }
+        Spacer(modifier = Modifier.height(8.dp))
         Spacer(modifier = Modifier.weight(1f))
         var onClick by rememberSaveable { mutableStateOf(false) }
-        Button(modifier = Modifier
-            .padding(8.dp)
-            .align(Alignment.End), onClick = {
-            clickFeedback(view, audioManager)
-            onClick = true
-        }) {
+        Button(
+            modifier = Modifier
+                .padding(8.dp)
+                .align(Alignment.End),
+            onClick = {
+                clickFeedback(view, audioManager)
+                onClick = true
+            }
+        ) {
             Text(text = stringResource(R.string.export))
-            if (onClick) ProcessingDialog(loadingState)
+            if (onClick) ProcessingDialog(loadingPercentage = loadingState.toDouble())
             ExportTaskDatabase(onClick, mode == 1, view) { state, loading ->
                 loadingState = loading
                 if (state == IOdbState.Error || state == IOdbState.Finished || loading == 100) {
@@ -217,20 +203,24 @@ fun BackupAndRestoreLayout(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        Spacer(modifier = Modifier.height(8.dp))
         Spacer(modifier = Modifier.weight(1f))
-        Button(modifier = Modifier
-            .padding(8.dp)
-            .align(Alignment.End), onClick = {
-            clickFeedback(view, audioManager)
-            if (selected != selectingText) {
-                onClick = true
-            } else Toast.makeText(
-                view.context, view.context.getString(R.string.select_file_to_import),
-                Toast.LENGTH_SHORT
-            ).show()
-        }) {
+        Button(
+            modifier = Modifier
+                .padding(8.dp)
+                .align(Alignment.End),
+            onClick = {
+                clickFeedback(view, audioManager)
+                if (selected != selectingText) {
+                    onClick = true
+                } else Toast.makeText(
+                    view.context, view.context.getString(R.string.select_file_to_import),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        ) {
             Text(text = stringResource(R.string.import_text))
-            if (onClick) ProcessingDialog(loadingState)
+            if (onClick) ProcessingDialog(loadingPercentage = loadingState.toDouble())
             ImportTaskDatabase(
                 selectClicked = selectUri, importClicked = onClick,
                 selected = {
@@ -329,10 +319,12 @@ fun BackupAndRestoreLayout(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TitleText(
-                    text = stringResource(R.string.backup),
-                    modifier = Modifier.align(Alignment.Start)
-                )
+                with(BackupAndRestoreScopeInstance) {
+                    BackupSectionTitle(
+                        text = stringResource(R.string.backup),
+                        modifier = Modifier.align(Alignment.Start)
+                    )
+                }
                 OutlinedCard(
                     modifier = cardModifier,
                     content = backupCardLayout
@@ -344,10 +336,12 @@ fun BackupAndRestoreLayout(
                     content = backupOption
                 )
                 HorizontalDivider(modifier = Modifier.padding(start = 16.dp, end = 16.dp))
-                TitleText(
-                    text = stringResource(R.string.restore),
-                    modifier = Modifier.align(Alignment.Start)
-                )
+                with(BackupAndRestoreScopeInstance) {
+                    BackupSectionTitle(
+                        text = stringResource(R.string.restore),
+                        modifier = Modifier.align(Alignment.Start)
+                    )
+                }
                 OutlinedCard(
                     modifier = cardModifier,
                     content = restoreCardLayout
@@ -362,40 +356,6 @@ fun BackupAndRestoreLayout(
             }
         }
     }
-}
-
-private data class ListData(
-    val index: Int,
-    val string: String
-)
-
-@Composable
-private fun TitleText(text: String, modifier: Modifier = Modifier) = Text(
-    text = text,
-    modifier = Modifier
-        .padding(start = 17.dp, top = 12.dp)
-        .semantics { heading() } then modifier,
-    color = MaterialTheme.colorScheme.tertiary,
-    fontWeight = FontWeight.Bold,
-    fontSize = 17.sp
-)
-
-@Composable
-private fun ProcessingDialog(loading: Int) {
-    AlertDialog(onDismissRequest = {}, confirmButton = {}, text = {
-        UISizeLimit {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Spacer(modifier = Modifier.padding(8.dp))
-                CircularProgressIndicator()
-                Spacer(modifier = Modifier.padding(5.dp))
-                Text("$loading %")
-                Text(stringResource(R.string.processing))
-            }
-        }
-    })
 }
 
 private fun clickFeedback(view: View, audioManager: AudioManager) {

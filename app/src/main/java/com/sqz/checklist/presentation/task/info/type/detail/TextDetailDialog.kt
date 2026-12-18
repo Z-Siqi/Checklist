@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.unit.pxToDp
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
@@ -40,7 +41,7 @@ import sqz.checklist.task.api.info.TaskInfo
  * @throws ClassCastException if the detail type is not [TaskInfo.DetailInfoState.DetailType.Text].
  */
 @Composable
-internal fun TextDetailDialog(
+internal fun TaskInfoScope.TextDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
@@ -142,7 +143,7 @@ private fun ThisDialogButton(onClick: () -> Unit) {
 
 @Preview
 @Composable
-private fun TextDetailDialogPreview() {
+private fun TextDetailDialogPreview() = with(object : TaskInfoScope {}) {
     TextDetailDialog(
         detail = TaskInfo.DetailInfoState(
             detailDescription = "Test",

@@ -30,12 +30,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun URLTypeStateCard(
+internal fun TaskModifyScope.URLTypeStateCard(
     clearFocusState: MutableState<Boolean>,
     textState: TaskModify.Detail.TypeState.URL,
     onStateChange: (TaskModify.Detail.TypeState.URL) -> Unit,
@@ -104,7 +106,7 @@ internal fun URLTypeStateCard(
 
 @Preview
 @Composable
-private fun URLTypeStateCardPreview() {
+private fun URLTypeStateCardPreview() = with(object : TaskModifyScope {}) {
     URLTypeStateCard(
         clearFocusState = remember { mutableStateOf(false) },
         textState = TaskModify.Detail.TypeState.URL("Preview Text"),

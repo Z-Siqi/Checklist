@@ -2,7 +2,6 @@ package com.sqz.checklist.ui.common.dialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.sqz.checklist.R
+import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
+import com.sqz.checklist.ui.common.TieredFlowAlignment
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import com.sqz.checklist.ui.common.unit.isUltraShortWindow
@@ -107,26 +108,30 @@ fun EditableContentDialog(
         },
         onDismissRequest = { releaseFocusAndDismiss() },
         actionButton = {
-            contentProperties.extraButtonBottom()
-            Spacer(modifier = Modifier.weight(1f))
-            Row {
-                TextActionButton(stringResource(R.string.cancel)) {
-                    releaseFocusAndDismiss(true)
-                }
-                val colors = ButtonDefaults.textButtonColors().let {
-                    if (!disableConform) it else {
-                        it.copy(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+            AdaptiveTieredFlowLayout(
+                modifier = Modifier.fillMaxWidth(),
+                mergeWhenPossible = true,
+                topAlignment = TieredFlowAlignment.Start,
+                bottomAlignment = TieredFlowAlignment.End,
+                topContent = { contentProperties.extraButtonBottom() },
+                bottomContent = {
+                    TextActionButton(stringResource(R.string.cancel)) {
+                        releaseFocusAndDismiss(true)
                     }
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                TextActionButton(confirmText, colors = colors) {
-                    if (!disableConform) coroutineScope.launch {
-                        clearFocus = true
-                        delay(80.milliseconds)
-                        confirm()
-                    } else onDisableConformClick()
-                }
-            }
+                    val colors = ButtonDefaults.textButtonColors().let {
+                        if (!disableConform) it else {
+                            it.copy(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    TextActionButton(confirmText, colors = colors) {
+                        if (!disableConform) coroutineScope.launch {
+                            clearFocus = true
+                            delay(80.milliseconds)
+                            confirm()
+                        } else onDisableConformClick()
+                    }
+                },
+            )
         },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {

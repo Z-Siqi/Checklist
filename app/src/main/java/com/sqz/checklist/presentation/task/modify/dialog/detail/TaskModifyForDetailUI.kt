@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.presentation.task.modify.TaskModifyViewModel
 import com.sqz.checklist.presentation.task.modify.dialog.detail.group.ModifyDetailListDialogUI
 import com.sqz.checklist.presentation.task.modify.dialog.detail.set.ModifyDetailDialogUI
@@ -12,8 +13,9 @@ import sqz.checklist.common.EffectFeedback
 import sqz.checklist.model.settings.MediaSettings
 import sqz.checklist.task.api.modify.TaskModify
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun TaskModifyForDetailUI(
+internal fun TaskModifyScope.TaskModifyForDetailUI(
     mediaSettings: MediaSettings,
     viewModel: TaskModifyViewModel,
     feedback: EffectFeedback,
@@ -58,7 +60,8 @@ fun TaskModifyForDetailUI(
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
-internal fun getTypeTextRid(detailType: TaskModify.Detail.TypeState?): Int? {
+@Suppress("UnusedReceiverParameter")
+internal fun TaskModifyScope.getTypeTextRid(detailType: TaskModify.Detail.TypeState?): Int? {
     return when (detailType) {
         is TaskModify.Detail.TypeState.Text -> R.string.text
         is TaskModify.Detail.TypeState.URL -> R.string.url

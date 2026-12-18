@@ -10,16 +10,19 @@ import com.sqz.checklist.MainActivity
 import com.sqz.checklist.R
 import com.sqz.checklist.notification.NotifyManager
 import com.sqz.checklist.notification.PermissionState
+import com.sqz.checklist.presentation.reminder.assign.ReminderAssignScope
 import com.sqz.checklist.ui.common.dialog.WarningAlertDialog
 import kotlinx.coroutines.launch
 import kotlin.system.exitProcess
 
-enum class NotificationGrant {
+/** This method expected to be called only within this package and its sub-packages. **/
+internal enum class NotificationGrant {
     Request, Diagnosis
 }
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun NotificationGrantUI(
+internal fun ReminderAssignScope.NotificationGrantUI(
     mode: NotificationGrant,
     onFailed: () -> Unit,
     onGrant: () -> Unit,

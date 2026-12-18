@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.presentation.task.list.scene.TaskCardScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
 import sqz.checklist.common.EffectFeedback
@@ -21,7 +22,7 @@ import sqz.checklist.task.api.list.model.TaskItemModel
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-internal fun DefaultTaskCard(
+internal fun TaskListScope.DefaultTaskCard(
     task: TaskItemModel,
     taskCardDefaultState: TaskCardDefaultState,
     feedback: EffectFeedback,
@@ -45,6 +46,7 @@ internal fun DefaultTaskCard(
     }
     val subTitleState = TaskCardScaffold.SubTitleState(
         text = taskCardDefaultState.createDateText,
+        kind = TaskCardScaffold.SubTitleKind.CreateDate,
         subTitleEndRowButtons = taskCardDefaultState.subTitleEndRowButtons
     )
     TaskCardScaffold(

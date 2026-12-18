@@ -10,13 +10,16 @@ import androidx.compose.runtime.remember
 import com.sqz.checklist.R
 import com.sqz.checklist.assembly.settings.SettingsAssembly
 import com.sqz.checklist.notification.NotifyManager
+import com.sqz.checklist.presentation.reminder.assign.ReminderAssignScope
 import com.sqz.checklist.ui.common.dialog.TimeSelectDialog
 import sqz.checklist.data.preferences.PreferencesInCache
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 
+/** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-fun ReminderSetUI(
+internal fun ReminderAssignScope.ReminderSetUI(
     allowDialogDismiss: Boolean,
     view: View,
     notifyManager: NotifyManager,

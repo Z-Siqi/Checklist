@@ -1,5 +1,9 @@
 package com.sqz.checklist.presentation.task.info.type.task
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,12 +21,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
@@ -37,39 +43,55 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.TieredFlowAlignment
+import com.sqz.checklist.ui.common.unit.formatTaskCreateDateText
+import com.sqz.checklist.ui.common.unit.formatTaskRemindedDescription
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDp
-import com.sqz.checklist.ui.common.unit.pxToDpInt
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
+import kotlinx.datetime.LocalDate
 
-/** Read-Only Info Task Dialog **/
+/**
+ * This method expected to be called only within this package and its sub-packages.
+ *
+ * Read-Only Info Task Dialog.
+ */
 @Composable
-fun InfoTaskDialogUI(
+internal fun TaskInfoScope.InfoTaskDialogUI(
     description: String,
+    createDate: LocalDate,
+    remindedTime: Long?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isSmallScreenSize = isSmallScreenSizeForDialog()
     InfoTaskDialog(
         description = description,
+        dates = TaskDates(createDate, remindedTime),
         onDismissRequest = onDismissRequest,
         isSmallScreenSize = isSmallScreenSize,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
-/** Info Task Dialog With Detail Button **/
+/**
+ * This method expected to be called only within this package and its sub-packages.
+ *
+ * Info Task Dialog With Detail Button.
+ */
 @Composable
-fun InfoTaskDialogUI(
+internal fun TaskInfoScope.InfoTaskDialogUI(
     enableDetailButton: Boolean,
     onDetailClick: () -> Unit,
     description: String,
+    createDate: LocalDate,
+    remindedTime: Long?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -79,19 +101,26 @@ fun InfoTaskDialogUI(
     }
     InfoTaskDialog(
         description = description,
+        dates = TaskDates(createDate, remindedTime),
         onDismissRequest = onDismissRequest,
         isSmallScreenSize = isSmallScreenSize,
         modifier = modifier,
-        contentButton = if (enableDetailButton) contentButton else null
+        contentButton = if (enableDetailButton) contentButton else null,
     )
 }
 
-/** Info Task Dialog With Pin Changeable **/
+/**
+ * This method expected to be called only within this package and its sub-packages.
+ *
+ * Info Task Dialog With Pin Changeable.
+ */
 @Composable
-fun InfoTaskDialogUI(
+internal fun TaskInfoScope.InfoTaskDialogUI(
     pinned: Boolean,
     onPinChange: (Boolean) -> Unit,
     description: String,
+    createDate: LocalDate,
+    remindedTime: Long?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,20 +129,27 @@ fun InfoTaskDialogUI(
         pinned = pinned,
         onPinChange = onPinChange,
         description = description,
+        dates = TaskDates(createDate, remindedTime),
         onDismissRequest = onDismissRequest,
         isSmallScreenSize = isSmallScreenSize,
         modifier = modifier,
     )
 }
 
-/** Info Task Dialog With Pin Changeable and Detail Button **/
+/**
+ * This method expected to be called only within this package and its sub-packages.
+ *
+ * Info Task Dialog With Pin Changeable and Detail Button.
+ */
 @Composable
-fun InfoTaskDialogUI(
+internal fun TaskInfoScope.InfoTaskDialogUI(
     enableDetailButton: Boolean,
     onDetailClick: () -> Unit,
     pinned: Boolean,
     onPinChange: (Boolean) -> Unit,
     description: String,
+    createDate: LocalDate,
+    remindedTime: Long?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -125,12 +161,19 @@ fun InfoTaskDialogUI(
         pinned = pinned,
         onPinChange = onPinChange,
         description = description,
+        dates = TaskDates(createDate, remindedTime),
         onDismissRequest = onDismissRequest,
         isSmallScreenSize = isSmallScreenSize,
         modifier = modifier,
-        contentButton = if (enableDetailButton) contentButton else null
+        contentButton = if (enableDetailButton) contentButton else null,
     )
 }
+
+/** Task dates always shown in the info dialog, independent of task card layout. **/
+private data class TaskDates(
+    val createDate: LocalDate,
+    val remindedTime: Long?,
+)
 
 @Composable
 private fun DetailButton(isSmallScreenSize: Boolean, onClick: () -> Unit) {
@@ -159,23 +202,23 @@ private fun DetailButton(isSmallScreenSize: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun InfoTaskDialogWithPin(
+private fun TaskInfoScope.InfoTaskDialogWithPin(
     pinned: Boolean,
     onPinChange: (Boolean) -> Unit,
     description: String,
+    dates: TaskDates,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
     modifier: Modifier = Modifier,
     contentButton: @Composable (() -> Unit)? = null,
 ) = InfoTaskDialog(
     description = description,
+    dates = dates,
     onDismissRequest = onDismissRequest,
     isSmallScreenSize = isSmallScreenSize,
     modifier = modifier,
     titleButton = {
-        val windowWidthDp = LocalWindowInfo.current.containerSize.width.pxToDpInt()
-        val fontScale = LocalDensity.current.fontScale
-        val compactPinButton = isSmallScreenSize || windowWidthDp < 360 || fontScale >= 1.4f
+        val compactPinButton = isSmallScreenSize
         TextTooltipBox(textRid = R.string.create_as_pin) {
             ToggleButton(
                 checked = pinned,
@@ -210,8 +253,9 @@ private fun InfoTaskDialogWithPin(
 )
 
 @Composable
-private fun InfoTaskDialog(
+private fun TaskInfoScope.InfoTaskDialog(
     description: String,
+    dates: TaskDates,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
     modifier: Modifier,
@@ -220,6 +264,7 @@ private fun InfoTaskDialog(
 ) {
     val requestClearFocus = remember { mutableStateOf(false) }
     val windowSize = LocalWindowInfo.current.containerSize
+
     InfoDialogScaffold(
         onDismissRequest = onDismissRequest,
         onDialogBackgroundClick = { requestClearFocus.value = true },
@@ -248,6 +293,8 @@ private fun InfoTaskDialog(
                 windowSize = windowSize,
             )
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        TaskDateMetadataSection(dates = dates)
         Spacer(modifier = Modifier.height(if (isSmallScreenSize) 10.dp else 24.dp))
         AdaptiveTieredFlowLayout(
             mergeWhenPossible = true,
@@ -267,6 +314,53 @@ private fun InfoTaskDialog(
                 }
             },
             modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun TaskDateMetadataSection(dates: TaskDates) {
+    val remindedText = formatTaskRemindedDescription(dates.remindedTime)?.replace("\n", "")
+    val createDateText = formatTaskCreateDateText(dates.createDate)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (remindedText != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.timer_on),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = remindedText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Medium,
+                        ),
+                    )
+                }
+            }
+        }
+        Text(
+            text = createDateText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 }

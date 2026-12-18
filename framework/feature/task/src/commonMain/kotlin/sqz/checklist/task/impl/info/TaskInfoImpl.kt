@@ -8,11 +8,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import sqz.checklist.data.database.repository.reminder.TaskReminderRepository
 import sqz.checklist.data.database.repository.task.TaskRepository
 import sqz.checklist.task.api.info.TaskInfo
 
 internal class TaskInfoImpl(
     private val taskRepository: TaskRepository,
+    private val taskReminderRepository: TaskReminderRepository,
 ) : TaskInfo {
 
     private lateinit var scope: CoroutineScope
@@ -45,7 +47,9 @@ internal class TaskInfoImpl(
 
             is TaskInfo.Config.TaskOnly -> {
                 val toUpdate = TaskInfo.TaskInfoData.TaskOnly(
-                    fullTask.first, config.pinChangeAllowed
+                    task = fullTask.first,
+                    pinChangeAllowed = config.pinChangeAllowed,
+                    remindedTime = getRemindedTime(taskId),
                 )
                 _taskInfo.update { toUpdate }
             }
@@ -55,10 +59,17 @@ internal class TaskInfoImpl(
                     task = fullTask.first,
                     detail = fullTask.second.convertTaskDetail(),
                     pinChangeAllowed = config.pinChangeAllowed,
+                    remindedTime = getRemindedTime(taskId),
                 )
                 _taskInfo.update { toUpdate }
             }
         }
+    }
+
+    private suspend fun getRemindedTime(taskId: Long): Long? {
+        return taskReminderRepository.getReminder(taskId)
+            ?.takeIf { it.isReminded }
+            ?.reminderTime
     }
 
     override fun getTaskInfo(): StateFlow<TaskInfo.TaskInfoData> {

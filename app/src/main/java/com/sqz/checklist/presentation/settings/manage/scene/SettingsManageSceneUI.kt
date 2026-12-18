@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -128,6 +126,7 @@ internal fun SettingsManageScope.SettingsManageSceneUI(
     onSearchCancelled: () -> Unit,
     view: View,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val listState = rememberLazyListState()
     var searchBackProgress by remember { mutableFloatStateOf(0f) }
@@ -145,7 +144,6 @@ internal fun SettingsManageScope.SettingsManageSceneUI(
         !searchEnabled || matchesSettingsQuery(stringResource(key.title), query)
     }
 
-    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -155,7 +153,7 @@ internal fun SettingsManageScope.SettingsManageSceneUI(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
-            contentPadding = PaddingValues(bottom = 84.dp + navBarBottomPadding),
+            contentPadding = contentPadding,
         ) {
             if (searchEnabled) {
                 item(key = "search", contentType = "search") {
@@ -234,7 +232,7 @@ private fun SearchField(
                             Text(
                                 text = searchLabel,
                                 fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                             )
                         }
                         innerTextField()

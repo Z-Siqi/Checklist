@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.ui.common.AdaptiveTieredFlowLayout
 import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
@@ -26,8 +27,9 @@ import com.sqz.checklist.ui.common.unit.pxToDp
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.task.api.info.TaskInfo
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun InfoDetailDialogUI(
+internal fun TaskInfoScope.InfoDetailDialogUI(
     details: List<TaskInfo.DetailInfoState>,
     onDismissRequest: () -> Unit,
     feedback: EffectFeedback,
@@ -65,7 +67,7 @@ fun InfoDetailDialogUI(
 }
 
 @Composable
-private fun InfoDetailDialog(
+private fun TaskInfoScope.InfoDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
@@ -125,8 +127,9 @@ private fun InfoDetailDialog(
 }
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun InfoDetailDialogTitle(
+internal fun TaskInfoScope.InfoDetailDialogTitle(
     detailTitle: String,
     detailDescription: String?,
 ) = AdaptiveTieredFlowLayout(
@@ -170,9 +173,10 @@ internal fun InfoDetailDialogTitle(
 )
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @ReadOnlyComposable
 @Composable
-internal fun mediaDialogContentHeight(): Dp {
+internal fun TaskInfoScope.mediaDialogContentHeight(): Dp {
     val containerSize = LocalWindowInfo.current.containerSize
     val heightPx: Int = containerSize.height
     val widthPx: Int = containerSize.width

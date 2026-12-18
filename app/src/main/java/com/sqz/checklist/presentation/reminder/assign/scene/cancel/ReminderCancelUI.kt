@@ -6,13 +6,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.reminder.assign.ReminderAssignScope
 import com.sqz.checklist.ui.common.dialog.WarningAlertDialog
 import sqz.checklist.data.database.model.ReminderViewData
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-fun ReminderCancelUI(
+internal fun ReminderAssignScope.ReminderCancelUI(
     currentReminder: ReminderViewData?,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,

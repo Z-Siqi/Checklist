@@ -18,8 +18,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.sqz.checklist.ui.theme.smallInLargestEdgeSize
-import com.sqz.checklist.ui.theme.smallInSmallestEdgeSize
+import androidx.compose.ui.unit.sp
 
 @ReadOnlyComposable
 @Composable
@@ -102,20 +101,26 @@ fun isGestureNavigationMode(
     return isGestureMode || isGestureHeight
 }
 
+/**
+ * Determines whether dialogs should expand to full screen to reclaim dialog margin chrome.
+ *
+ * Uses font-scaled text capacity inside a floating dialog rather than a fixed dp cutoff so both
+ * small windows and large accessibility font scales switch smoothly while standard phones remain
+ * floating dialogs.
+ */
 @ReadOnlyComposable
 @Composable
 fun isSmallScreenSizeForDialog(): Boolean {
     val containerSize = LocalWindowInfo.current.containerDpSize
     val widthDp = containerSize.width
     val heightDp = containerSize.height
-    // minimal height size for dialog on landscape
+    val bodyUnitDp = with(LocalDensity.current) { 16.sp.toDp() }
+    val floatingWidthUnits = (widthDp - 48.dp) / bodyUnitDp
+    val floatingHeightUnits = (heightDp - 96.dp) / bodyUnitDp
     if (isLandscape()) {
-        return heightDp < smallInSmallestEdgeSize.dp
+        return floatingHeightUnits < 15.5f || floatingWidthUnits < 15f
     }
-    // minimal width or height size for dialog on portrait (handles narrow scaled displays & split-screen)
-    val widthRequired = widthDp < smallInSmallestEdgeSize.dp
-    val heightRequired = heightDp < smallInLargestEdgeSize.dp
-    return widthRequired || heightRequired
+    return floatingWidthUnits < 15f || floatingHeightUnits < 18f
 }
 
 @Suppress("UnusedReceiverParameter")

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
 import com.sqz.checklist.common.AndroidEffectFeedback
 import kotlinx.coroutines.delay
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import sqz.checklist.common.EffectFeedback
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -68,8 +69,9 @@ internal data class SwipeBackContentState(
  * @param feedback the [EffectFeedback] instance.
  * @param modifier the modifier.
  */
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun SwipeDismissScaffold(
+internal fun TaskListScope.SwipeDismissScaffold(
     swipeEnabled: Boolean,
     frontContent: @Composable (RowScope.() -> Unit),
     backContent: @Composable (RowScope.(SwipeBackContentState) -> Unit),
@@ -236,7 +238,7 @@ private fun SwipeEffect(feedback: EffectFeedback, isInSwipeZone: Boolean, isSwip
 
 @Preview
 @Composable
-private fun SwipeDismissScaffoldPreview() {
+private fun SwipeDismissScaffoldPreview() = with(object : TaskListScope {}) {
     val visible = remember { mutableStateOf(true) }
     visible.value.let {
         if (!it) LaunchedEffect(Unit) {

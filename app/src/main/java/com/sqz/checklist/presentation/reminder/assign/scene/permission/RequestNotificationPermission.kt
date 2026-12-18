@@ -20,14 +20,16 @@ import androidx.compose.ui.res.stringResource
 import com.sqz.checklist.R
 import com.sqz.checklist.notification.NotifyManager
 import com.sqz.checklist.notification.PermissionState
+import com.sqz.checklist.presentation.reminder.assign.ReminderAssignScope
 import com.sqz.checklist.ui.common.dialog.WarningAlertDialog
 import com.sqz.checklist.ui.common.unit.isApi31AndAbove
 import com.sqz.checklist.ui.common.unit.isApi33AndAbove
 import androidx.core.net.toUri
 
-/** This method is expected to be called only within this package and its sub-packages. */
+/** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun RequestNotificationPermission(
+internal fun ReminderAssignScope.RequestNotificationPermission(
     notifyManager: NotifyManager,
     context: Context,
     onTried: () -> Unit,

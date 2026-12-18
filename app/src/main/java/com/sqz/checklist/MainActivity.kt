@@ -24,7 +24,6 @@ import com.sqz.checklist.notification.NotifyManager
 import com.sqz.checklist.ui.MainLayout
 import com.sqz.checklist.ui.theme.ChecklistTheme
 import com.sqz.checklist.ui.theme.SystemBarsColor
-import com.sqz.checklist.ui.theme.UISizeLimit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -75,13 +74,11 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background,
                     ) { // Main app UI
-                        UISizeLimit {
-                            MainLayout(
-                                modifier = Modifier,
-                                context = applicationContext,
-                                view = window.decorView,
-                            )
-                        }
+                        MainLayout(
+                            modifier = Modifier,
+                            context = applicationContext,
+                            view = window.decorView,
+                        )
                     }
                     SystemBarsColor.StateBarGradientOverlay(
                         modifier = Modifier.align(Alignment.TopCenter)

@@ -9,13 +9,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sqz.checklist.presentation.history.task.TaskHistoryScope
 import com.sqz.checklist.presentation.history.task.TaskHistoryViewModel
 import com.sqz.checklist.ui.common.unit.navBarsBottomDp
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.history.api.task.TaskHistory
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun TaskHistoryListUI(
+internal fun TaskHistoryScope.TaskHistoryListUI(
     viewModel: TaskHistoryViewModel,
     feedback: EffectFeedback,
     modifier: Modifier = Modifier,

@@ -7,11 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.sqz.checklist.notification.NotifyManager
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.presentation.task.modify.TaskModifyViewModel
 import sqz.checklist.task.api.modify.TaskModify
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun TaskModifyForTaskUI(
+internal fun TaskModifyScope.TaskModifyForTaskUI(
     onConfirm: () -> Unit,
     viewModel: TaskModifyViewModel,
     modifier: Modifier = Modifier,

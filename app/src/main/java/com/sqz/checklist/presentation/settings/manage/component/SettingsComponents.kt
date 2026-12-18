@@ -2,23 +2,30 @@ package com.sqz.checklist.presentation.settings.manage.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,9 +45,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.presentation.settings.manage.SettingsManageScope
-import com.sqz.checklist.ui.theme.UISizeLimit
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Suppress("UnusedReceiverParameter")
@@ -111,14 +118,19 @@ internal fun SettingsManageScope.ClickSetting(
             .heightIn(min = 56.dp),
         colors = CardDefaults.cardColors(Color.Transparent),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(min = 110.dp),
+            ) {
                 SettingText(title)
                 supportingText?.let { SettingText(text = it, supporting = true) }
             }
@@ -154,35 +166,55 @@ internal fun SettingsManageScope.DropdownSetting(
             SettingText(title)
             supportingText?.let { SettingText(text = it, supporting = true) }
         }
-        OutlinedCard(
-            modifier = Modifier
-                .sizeIn(minWidth = 85.dp, minHeight = 48.dp, maxWidth = 240.dp),
-            shape = ShapeDefaults.ExtraSmall,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            onClick = { expanded = !expanded },
-        ) {
-            Text(
-                text = selectedText,
+        Box {
+            OutlinedCard(
                 modifier = Modifier
-                    .widthIn(min = 85.dp)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-            )
-            DropdownMenu(
+                    .sizeIn(minWidth = 85.dp, minHeight = 48.dp, maxWidth = 240.dp),
+                shape = ShapeDefaults.ExtraSmall,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                onClick = { expanded = !expanded },
+            ) {
+                Text(
+                    text = selectedText,
+                    modifier = Modifier
+                        .widthIn(min = 85.dp)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.secondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            DropdownMenuPopup(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.widthIn(min = 85.dp, max = 280.dp),
             ) {
-                UISizeLimit {
+                DropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                    modifier = Modifier
+                        .widthIn(min = 120.dp, max = 280.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     options.forEachIndexed { index, option ->
-                        DropdownMenuItem(
-                            text = { Text(option) },
+                        SelectableDropdownMenuItem(
+                            selected = option == selectedText,
                             onClick = {
                                 expanded = false
                                 onOptionSelected(index)
+                            },
+                            text = {
+                                Text(
+                                    text = option,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            shapes = MenuDefaults.itemShape(index = index, count = options.size),
+                            selectedLeadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                )
                             },
                         )
                     }

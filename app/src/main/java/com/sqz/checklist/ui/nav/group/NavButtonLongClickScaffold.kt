@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
 import com.sqz.checklist.ui.common.TextTooltipBox
-import com.sqz.checklist.ui.theme.UISizeLimit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -153,9 +152,7 @@ internal fun NavButtonLongClickScaffold(
                     ),
                 ),
             ) {
-                UISizeLimit {
-                    menu().let { LaunchedEffect(it) { longClicked = it } }
-                }
+                menu().let { LaunchedEffect(it) { longClicked = it } }
                 Spacer(modifier = Modifier.size(1.dp))
             }
         }

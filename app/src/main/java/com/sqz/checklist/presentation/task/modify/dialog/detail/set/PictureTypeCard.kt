@@ -55,6 +55,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.ArrayIndexOutOfBoundsException
 import okio.Path.Companion.toPath
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.data.storage.StorageHelper.isMediaPath
 import sqz.checklist.data.storage.StorageHelper.isTempPath
@@ -63,8 +64,9 @@ import sqz.checklist.data.storage.openUriSource
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun PictureTypeCard(
+internal fun TaskModifyScope.PictureTypeCard(
     view: View,
     pictureState: TaskModify.Detail.TypeState.Picture,
     onStateChange: (TaskModify.Detail.TypeState.Picture) -> Unit,
@@ -265,11 +267,13 @@ private fun EmptySelectCard(
 private fun PictureTypeCardPreview() {
     val v = LocalView.current
     Surface {
-        PictureTypeCard(
-            view = v,
-            pictureState = TaskModify.Detail.TypeState.Picture(),
-            onStateChange = {},
-            feedback = AndroidEffectFeedback(v)
-        )
+        with(object : TaskModifyScope {}) {
+            PictureTypeCard(
+                view = v,
+                pictureState = TaskModify.Detail.TypeState.Picture(),
+                onStateChange = {},
+                feedback = AndroidEffectFeedback(v)
+            )
+        }
     }
 }

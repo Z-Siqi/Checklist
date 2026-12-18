@@ -65,6 +65,7 @@ import com.sqz.checklist.ui.common.unit.pxToDp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.data.storage.StorageHelper.isMediaPath
 import sqz.checklist.data.storage.StorageHelper.isTempPath
@@ -74,8 +75,9 @@ import sqz.checklist.task.api.modify.TaskModify
 import kotlin.time.Duration.Companion.milliseconds
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun AudioTypeBoard(
+internal fun TaskModifyScope.AudioTypeBoard(
     view: View,
     audioState: TaskModify.Detail.TypeState.Audio,
     onStateChange: (TaskModify.Detail.TypeState.Audio) -> Unit,
@@ -346,12 +348,14 @@ private fun AudioPreviewPlayer(
 private fun AudioTypeBoardPreview() {
     val v = LocalView.current
     Surface {
-        AudioTypeBoard(
-            view = v,
-            audioState = TaskModify.Detail.TypeState.Audio(),
-            onStateChange = {},
-            isSmallScreenSize = false,
-            feedback = AndroidEffectFeedback(v)
-        )
+        with(object : TaskModifyScope {}) {
+            AudioTypeBoard(
+                view = v,
+                audioState = TaskModify.Detail.TypeState.Audio(),
+                onStateChange = {},
+                isSmallScreenSize = false,
+                feedback = AndroidEffectFeedback(v)
+            )
+        }
     }
 }

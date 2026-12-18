@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import kotlinx.coroutines.delay
 import sqz.checklist.task.api.modify.TaskModify
 import kotlin.time.Duration.Companion.milliseconds
@@ -43,8 +44,9 @@ internal data class ItemContentData(
 )
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun DetailDraggableList(
+internal fun TaskModifyScope.DetailDraggableList(
     items: List<TaskModify.Detail.UIState>,
     draggable: Boolean,
     onMove: (fromIndex: Int, toIndex: Int) -> Unit,

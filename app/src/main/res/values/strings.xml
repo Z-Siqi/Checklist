@@ -55,7 +55,14 @@
     <string name="input">Input</string>
     <string name="plan_something">Plan something…</string>
     <string name="recently_reminded">Recently reminded</string>
+    <string name="reminded">Reminded</string>
     <string name="task_reminded_time">Task has reminded \nat: %1$s</string>
+    <string name="top_bar_toggle_year">Toggle date and year</string>
+    <string name="hour_label">Hour</string>
+    <string name="minute_label">Minute</string>
+    <string name="year_label">Year</string>
+    <string name="month_label">Month</string>
+    <string name="day_label">Day</string>
     <string name="cancel_highlight">Cancel highlight</string>
     <string name="search">Search</string>
     <string name="create_as_pin">Create as a pinned task</string>
@@ -177,4 +184,6 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_follow_system">Follow System</string>
     <string name="theme_reverse">Reverse</string>
+    <string name="decrease_value">Decrease %1$s</string>
+    <string name="increase_value">Increase %1$s</string>
 </resources>

@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -63,10 +61,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sqz.checklist.R
 import com.sqz.checklist.common.AndroidEffectFeedback
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.presentation.task.modify.TaskModifyViewModel
 import com.sqz.checklist.presentation.task.modify.dialog.detail.DetailModifyDialogScaffold
 import com.sqz.checklist.presentation.task.modify.dialog.detail.getTypeTextRid
@@ -77,7 +76,6 @@ import com.sqz.checklist.ui.common.unit.isSmallScreenSizeForDialog
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import com.sqz.checklist.ui.common.unit.isUltraShortWindow
 import com.sqz.checklist.ui.common.unit.pxToDpInt
-import com.sqz.checklist.ui.theme.UISizeLimit
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.data.database.TaskDetailType
 import sqz.checklist.data.database.repository.task.TaskRepositoryFake
@@ -85,8 +83,9 @@ import sqz.checklist.data.storage.manager.StorageManagerFake
 import sqz.checklist.model.Platform
 import sqz.checklist.task.api.modify.TaskModify
 
+/** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-fun ModifyDetailDialogUI(
+internal fun TaskModifyScope.ModifyDetailDialogUI(
     onDismissRequest: () -> Unit,
     isModified: Boolean,
     onTypeStateChange: (TaskModify.Detail.TypeState) -> Unit,
@@ -146,7 +145,7 @@ fun ModifyDetailDialogUI(
 }
 
 @Composable
-private fun TypeInfoModifyBoard(
+private fun TaskModifyScope.TypeInfoModifyBoard(
     view: android.view.View,
     clearFocusState: MutableState<Boolean>,
     onTypeStateChange: (TaskModify.Detail.TypeState) -> Unit,
@@ -243,7 +242,7 @@ private fun EmptyTypeStateCard(
 }
 
 @Composable
-private fun DetailTypeMenu(
+private fun TaskModifyScope.DetailTypeMenu(
     onRemove: () -> Unit,
     onSelectChange: (TaskDetailType) -> Unit,
     detailType: TaskModify.Detail.TypeState?,
@@ -303,37 +302,42 @@ private fun DetailTypeMenu(
                 }
                 val focusManager = LocalFocusManager.current
                 DropdownMenuPopup(
-                    modifier = Modifier
-                        .widthIn(min = parentWidthDp)
-                        .clip(ShapeDefaults.Large),
+                    modifier = Modifier.widthIn(min = parentWidthDp),
                     expanded = menuExpanded,
                     onDismissRequest = {
                         menuExpanded = false
                         focusManager.clearFocus()
                     }
                 ) {
-                    UISizeLimit {
-                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                            DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
-                                TaskDetailType.entries.fastForEach {
-                                    val textRid = when (it) {
-                                        TaskDetailType.Text -> R.string.text
-                                        TaskDetailType.URL -> R.string.url
-                                        TaskDetailType.Application -> R.string.application
-                                        TaskDetailType.Picture -> R.string.picture
-                                        TaskDetailType.Video -> R.string.video
-                                        TaskDetailType.Audio -> R.string.audio
-                                    }
-                                    DropdownMenuItem(
-                                        onClick = {
-                                            onSelectChange(it)
-                                            focusManager.clearFocus()
-                                            menuExpanded = false
-                                        },
-                                        text = { Text(text = stringResource(textRid)) },
-                                    )
-                                }
+                    val entries = TaskDetailType.entries
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(0, 1),
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) {
+                        entries.fastForEachIndexed { index, type ->
+                            val textRid = when (type) {
+                                TaskDetailType.Text -> R.string.text
+                                TaskDetailType.URL -> R.string.url
+                                TaskDetailType.Application -> R.string.application
+                                TaskDetailType.Picture -> R.string.picture
+                                TaskDetailType.Video -> R.string.video
+                                TaskDetailType.Audio -> R.string.audio
                             }
+                            DropdownMenuItem(
+                                onClick = {
+                                    onSelectChange(type)
+                                    focusManager.clearFocus()
+                                    menuExpanded = false
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(textRid),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                shape = MenuDefaults.itemShape(index, entries.size).shape,
+                            )
                         }
                     }
                 }
@@ -438,7 +442,11 @@ private fun ThisDialogFuncButton(
                     val listButtonTextRid = if (screenW > 500) {
                         if (isListConfirm) R.string.confirm_enter_list else R.string.list_management
                     } else R.string.list
-                    Text(text = stringResource(listButtonTextRid))
+                    Text(
+                        text = stringResource(listButtonTextRid),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -476,15 +484,17 @@ private fun ModifyDetailDialogUIPreview() {
     }
     vmFake.updateItemDescription(0, "Test title")
     val state = vmFake.taskModify.collectAsState().value
-    ModifyDetailDialogUI(
-        onDismissRequest = {},
-        isModified = false,
-        onTypeStateChange = {},
-        onSelectChange = vmFake::onDetailItemTypeChange,
-        onDismiss = {}, onRemove = {}, onConfirm = {}, onListConfirm = {},
-        modifyType = TaskModify.Task.ModifyType.NewTask(),
-        isListConfirm = false,
-        detailUIState = state.detailState!!.first(),
-        feedback = AndroidEffectFeedback(v)
-    )
+    with(object : TaskModifyScope {}) {
+        ModifyDetailDialogUI(
+            onDismissRequest = {},
+            isModified = false,
+            onTypeStateChange = {},
+            onSelectChange = vmFake::onDetailItemTypeChange,
+            onDismiss = {}, onRemove = {}, onConfirm = {}, onListConfirm = {},
+            modifyType = TaskModify.Task.ModifyType.NewTask(),
+            isListConfirm = false,
+            detailUIState = state.detailState!!.first(),
+            feedback = AndroidEffectFeedback(v)
+        )
+    }
 }

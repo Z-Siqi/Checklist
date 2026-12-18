@@ -3,17 +3,22 @@ package com.sqz.checklist.presentation.task.info
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import sqz.checklist.data.database.repository.reminder.TaskReminderRepository
 import sqz.checklist.data.database.repository.task.TaskRepository
 import sqz.checklist.task.api.info.TaskInfo
 import sqz.checklist.task.api.taskInfoProvider
 
 class TaskInfoViewModel(
-    taskRepository: TaskRepository
+    taskRepository: TaskRepository,
+    taskReminderRepository: TaskReminderRepository,
 ) : ViewModel() {
 
-    private val _taskInfo = taskInfoProvider(taskRepository = taskRepository)
+    private val taskInfoProvider: TaskInfo = taskInfoProvider(
+        taskRepository = taskRepository,
+        taskReminderRepository = taskReminderRepository,
+    )
 
-    val taskInfo: StateFlow<TaskInfo.TaskInfoData> = _taskInfo.getTaskInfo()
+    val taskInfo: StateFlow<TaskInfo.TaskInfoData> = taskInfoProvider.getTaskInfo()
 
     private suspend fun getTaskInfo(state: TaskInfoState) {
         val taskId = state.taskId
@@ -28,7 +33,7 @@ class TaskInfoViewModel(
 
             is TaskInfoState.Config.DetailOnly -> TaskInfo.Config.DetailOnly
         }
-        _taskInfo.setTaskInfo(config, taskId)
+        taskInfoProvider.setTaskInfo(config, taskId)
     }
 
     private val _isVisible = MutableStateFlow(false)
@@ -44,11 +49,11 @@ class TaskInfoViewModel(
     }
 
     fun onPinChange() {
-        _taskInfo.onPinChangeRequest()
+        taskInfoProvider.onPinChangeRequest()
     }
 
     fun clearTaskInfo() {
-        _taskInfo.clearTaskInfo()
+        taskInfoProvider.clearTaskInfo()
     }
 
     override fun onCleared() {

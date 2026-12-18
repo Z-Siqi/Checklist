@@ -45,6 +45,11 @@ import sqz.checklist.data.database.repository.history.TaskHistoryRepositoryFake
 import sqz.checklist.history.api.task.TaskHistory
 import kotlin.time.Duration.Companion.milliseconds
 
+/** Marker receiver that keeps task-history-only composables out of unrelated code completion. */
+internal interface TaskHistoryScope
+
+private object TaskHistoryScopeInstance : TaskHistoryScope
+
 @Composable
 fun TaskHistoryLayout(
     externalState: TaskHistoryState,
@@ -74,32 +79,36 @@ fun TaskHistoryLayout(
             viewModel.isInventoryListEmpty().collectAsState(false).value.let {
                 if (it) EmptyListText(modifier = Modifier.fillMaxSize())
             }
-            TaskHistoryListUI(
-                viewModel = viewModel,
-                feedback = feedback,
-            ) { onRequest(TaskHistoryRequest.TaskInfoRequest(it)) }
+            with(TaskHistoryScopeInstance) {
+                TaskHistoryListUI(
+                    viewModel = viewModel,
+                    feedback = feedback,
+                ) { onRequest(TaskHistoryRequest.TaskInfoRequest(it)) }
+            }
         }
     }
-    when (secondConfirmationState) {
-        TaskHistoryViewModel.SecondConfirmationState.DeleteAll -> DoAllWarnDialogUI(
-            warnType = WarnType.DeleteAll,
-            onDismissRequest = { viewModel.onSecondConfirmation(null, context) },
-            onConfirmRequest = {
-                val delAll = TaskHistoryViewModel.SecondConfirmationState.DeleteAll
-                viewModel.onSecondConfirmation(delAll, context)
-            },
-        )
+    with(TaskHistoryScopeInstance) {
+        when (secondConfirmationState) {
+            TaskHistoryViewModel.SecondConfirmationState.DeleteAll -> DoAllWarnDialogUI(
+                warnType = WarnType.DeleteAll,
+                onDismissRequest = { viewModel.onSecondConfirmation(null, context) },
+                onConfirmRequest = {
+                    val delAll = TaskHistoryViewModel.SecondConfirmationState.DeleteAll
+                    viewModel.onSecondConfirmation(delAll, context)
+                },
+            )
 
-        TaskHistoryViewModel.SecondConfirmationState.RedoAll -> DoAllWarnDialogUI(
-            warnType = WarnType.RedoAll,
-            onDismissRequest = { viewModel.onSecondConfirmation(null, context) },
-            onConfirmRequest = {
-                val redoAll = TaskHistoryViewModel.SecondConfirmationState.RedoAll
-                viewModel.onSecondConfirmation(redoAll, context)
-            },
-        )
+            TaskHistoryViewModel.SecondConfirmationState.RedoAll -> DoAllWarnDialogUI(
+                warnType = WarnType.RedoAll,
+                onDismissRequest = { viewModel.onSecondConfirmation(null, context) },
+                onConfirmRequest = {
+                    val redoAll = TaskHistoryViewModel.SecondConfirmationState.RedoAll
+                    viewModel.onSecondConfirmation(redoAll, context)
+                },
+            )
 
-        null -> {}
+            null -> {}
+        }
     }
     LaunchedEffect(historyInventory) {
         // Process delete or undo all state

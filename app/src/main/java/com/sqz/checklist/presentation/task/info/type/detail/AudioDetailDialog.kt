@@ -57,12 +57,13 @@ import com.sqz.checklist.R
 import com.sqz.checklist.common.media.openAudioBySystem
 import com.sqz.checklist.common.media.toMinute
 import com.sqz.checklist.common.media.toStringSecond
+import com.sqz.checklist.presentation.task.info.TaskInfoScope
 import com.sqz.checklist.presentation.task.info.type.InfoDialogScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.dialog.ProcessingDialog
+import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
 import com.sqz.checklist.ui.common.unit.pxToDpInt
 import com.sqz.checklist.ui.common.verticalColumnScrollbar
-import com.sqz.checklist.ui.theme.extraSmallInSmallestEdgeSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
@@ -75,7 +76,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @throws ClassCastException if the detail type is not [TaskInfo.DetailInfoState.DetailType.Audio].
  */
 @Composable
-internal fun AudioDetailDialog(
+internal fun TaskInfoScope.AudioDetailDialog(
     detail: TaskInfo.DetailInfoState,
     onDismissRequest: () -> Unit,
     isSmallScreenSize: Boolean,
@@ -125,12 +126,12 @@ internal fun AudioDetailDialog(
 }
 
 @Composable
-private fun AudioCard(
+private fun TaskInfoScope.AudioCard(
     audioContent: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollState = rememberScrollState()
     val showScrollBar = scrollState.canScrollBackward || scrollState.canScrollForward
-    val widthDp = LocalWindowInfo.current.containerSize.width.pxToDpInt()
+    val isUltraCompact = isUltraCompactWidth()
     val baseHeight = mediaDialogContentHeight()
     OutlinedCard(
         modifier = Modifier
@@ -142,7 +143,7 @@ private fun AudioCard(
                 scrollBarTrackColor = MaterialTheme.colorScheme.secondaryContainer.copy(
                     0.8f
                 ), scrollBarColor = MaterialTheme.colorScheme.secondary.copy(0.7f),
-                showScrollBar = showScrollBar && widthDp > extraSmallInSmallestEdgeSize
+                showScrollBar = showScrollBar && !isUltraCompact
             ),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
@@ -312,7 +313,7 @@ private fun ThisDialogButtons(onOpenExternalClick: () -> Unit, onCancelClick: ()
 
 @Preview
 @Composable
-private fun AudioDetailDialogPreview() {
+private fun AudioDetailDialogPreview() = with(object : TaskInfoScope {}) {
     AudioDetailDialog(
         detail = TaskInfo.DetailInfoState(
             detailDescription = "Test",

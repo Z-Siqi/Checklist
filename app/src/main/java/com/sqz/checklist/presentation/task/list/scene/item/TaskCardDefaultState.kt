@@ -13,36 +13,34 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.ui.common.TextTooltipBox
+import com.sqz.checklist.ui.common.unit.formatTaskCreateDateText
+import com.sqz.checklist.ui.common.unit.formatTaskReminderTimeText
 import com.sqz.checklist.ui.common.unit.isUltraCompactWidth
-import sqz.checklist.common.KmpLocalDatePatternFormatter
-import sqz.checklist.data.database.Task
-import sqz.checklist.data.database.model.TaskViewData
 import sqz.checklist.task.api.list.model.TaskItemModel
-import java.text.SimpleDateFormat
 
-/** This method expected to be called only within this package and the filename end with `UI`. **/
+/** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @SuppressLint("ComposableNaming")
 @Composable
-internal fun TaskCardDefaultState(task: TaskItemModel): TaskCardDefaultState {
+internal fun TaskListScope.TaskCardDefaultState(task: TaskItemModel): TaskCardDefaultState {
     val taskViewData = task.taskViewData
-    val reminderTimeText = getReminderTimeText(taskViewData)
+    val reminderTimeText = formatTaskReminderTimeText(taskViewData.reminderTime)
     val reminderTimeDescription = reminderTimeText?.let {
         stringResource(
             R.string.task_reminded_time, reminderTimeText
         )
     }
     return TaskCardDefaultState(
-        createDateText = getTaskCreateDateText(task.taskViewData.task),
+        createDateText = formatTaskCreateDateText(task.taskViewData.task.createDate),
         reminderTimeText = reminderTimeDescription ?: "N/A"
     ) {
         val isUltraCompact = isUltraCompactWidth()
@@ -124,23 +122,4 @@ private fun DefaultButtonsRow(
             }
         }
     }
-}
-
-@Composable
-@ReadOnlyComposable
-private fun getTaskCreateDateText(task: Task): String {
-    val dateFormat = KmpLocalDatePatternFormatter.format(
-        task.createDate, stringResource(R.string.task_date_format),
-    )
-    return stringResource(R.string.task_creation_time, dateFormat)
-}
-
-@Composable
-@ReadOnlyComposable
-private fun getReminderTimeText(taskViewData: TaskViewData): String? {
-    val fullDateShort = stringResource(R.string.full_date_short)
-    val getTimeInLong = taskViewData.reminderTime.let { it ?: return null }
-    if (getTimeInLong <= 1000L) return null
-    val formatter = SimpleDateFormat(fullDateShort, LocalLocale.current.platformLocale)
-    return formatter.format(getTimeInLong)
 }

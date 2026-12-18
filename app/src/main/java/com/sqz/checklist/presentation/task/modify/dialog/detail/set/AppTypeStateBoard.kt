@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.sqz.checklist.R
 import com.sqz.checklist.common.device.isResourceReadyForHighPerformance
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import com.sqz.checklist.ui.common.TextTooltipBox
 import com.sqz.checklist.ui.common.unit.pxToDp
 import kotlinx.coroutines.Dispatchers
@@ -76,8 +77,9 @@ import sqz.checklist.model.Platform
 import sqz.checklist.task.api.modify.TaskModify
 
 /** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun AppTypeStateBoard(
+internal fun TaskModifyScope.AppTypeStateBoard(
     view: android.view.View,
     clearFocusState: MutableState<Boolean>,
     appState: TaskModify.Detail.TypeState.Application,

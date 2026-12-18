@@ -12,6 +12,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqz.checklist.R
+import com.sqz.checklist.presentation.task.list.TaskListScope
 import com.sqz.checklist.presentation.task.list.scene.TaskCardScaffold
 import com.sqz.checklist.ui.common.TextTooltipBox
 import sqz.checklist.common.EffectFeedback
@@ -20,7 +21,7 @@ import sqz.checklist.task.api.list.model.TaskItemModel
 
 /** This method expected to be called only within this package and its sub-packages. **/
 @Composable
-internal fun RemindedTaskCard(
+internal fun TaskListScope.RemindedTaskCard(
     task: TaskItemModel,
     taskCardDefaultState: TaskCardDefaultState,
     backgroundShape: TaskCardScaffold.BgShape,
@@ -55,6 +56,11 @@ internal fun RemindedTaskCard(
     }
     val subTitleState = TaskCardScaffold.SubTitleState(
         text = taskCardDefaultState.reminderTimeText,
+        kind = TaskCardScaffold.SubTitleKind.Reminded,
+        compactFallback = TaskCardScaffold.CompactFallback(
+            label = stringResource(R.string.reminded),
+            tooltip = "${taskCardDefaultState.reminderTimeText.replace("\n", "")}\n${taskCardDefaultState.createDateText}",
+        ),
         textTooltip = taskCardDefaultState.createDateText,
         tooltipEnabled = true,
         subTitleEndRowButtons = taskCardDefaultState.subTitleEndRowButtons

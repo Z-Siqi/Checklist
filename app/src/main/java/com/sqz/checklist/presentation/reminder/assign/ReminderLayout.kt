@@ -27,6 +27,11 @@ import kotlinx.coroutines.launch
 import sqz.checklist.data.database.repository.reminder.TaskReminderRepository
 import sqz.checklist.reminder.api.assign.ReminderAssign
 
+/** Marker receiver that keeps reminder-assign-only composables out of unrelated code completion. */
+internal interface ReminderAssignScope
+
+private object ReminderAssignScopeInstance : ReminderAssignScope
+
 @Composable
 fun ReminderLayout(
     taskId: Long,
@@ -45,66 +50,68 @@ fun ReminderLayout(
     val reminderAction by viewModel.currentAction.collectAsState()
     val isSubmitting = rememberSaveable { mutableStateOf(false) }
 
-    when (reminderAction) {
-        null -> {
-            LaunchedEffect(Unit) {
-                viewModel.setAction(
-                    taskId = taskId,
-                    currentPermissionState = notifyManager.checkPermissions(context),
+    with(ReminderAssignScopeInstance) {
+        when (reminderAction) {
+            null -> {
+                LaunchedEffect(Unit) {
+                    viewModel.setAction(
+                        taskId = taskId,
+                        currentPermissionState = notifyManager.checkPermissions(context),
+                    )
+                }
+            }
+
+            ReminderAssign.Action.Error -> {
+                NotificationGrantUI(
+                    mode = NotificationGrant.Diagnosis,
+                    onFailed = { onFinished() },
+                    onGrant = { viewModel.resetAction() },
+                    notifyManager = notifyManager,
+                    context = context,
                 )
             }
-        }
 
-        ReminderAssign.Action.Error -> {
-            NotificationGrantUI(
-                mode = NotificationGrant.Diagnosis,
-                onFailed = { onFinished() },
-                onGrant = { viewModel.resetAction() },
-                notifyManager = notifyManager,
-                context = context,
-            )
-        }
+            ReminderAssign.Action.Set -> {
+                ReminderSetUI(
+                    allowDialogDismiss = allowDismiss,
+                    view = view,
+                    notifyManager = notifyManager,
+                    onDismissRequest = onFinished,
+                    onConfirm = { remindAtMillis ->
+                        isSubmitting.value = true
+                        coroutineScope.launch {
+                            viewModel.setReminder(remindAtMillis)
+                            isSubmitting.value = false
+                            onFinished()
+                        }
+                    },
+                )
+            }
 
-        ReminderAssign.Action.Set -> {
-            ReminderSetUI(
-                allowDialogDismiss = allowDismiss,
-                view = view,
-                notifyManager = notifyManager,
-                onDismissRequest = onFinished,
-                onConfirm = { remindAtMillis ->
-                    isSubmitting.value = true
-                    coroutineScope.launch {
-                        viewModel.setReminder(remindAtMillis)
-                        isSubmitting.value = false
-                        onFinished()
-                    }
-                },
-            )
-        }
+            ReminderAssign.Action.Cancel -> {
+                ReminderCancelUI(
+                    currentReminder = viewModel.currentReminder.collectAsState().value,
+                    onDismissRequest = onFinished,
+                    onConfirm = {
+                        isSubmitting.value = true
+                        coroutineScope.launch {
+                            viewModel.cancelReminder()
+                            isSubmitting.value = false
+                            onFinished()
+                        }
+                    },
+                )
+            }
 
-        ReminderAssign.Action.Cancel -> {
-            ReminderCancelUI(
-                currentReminder = viewModel.currentReminder.collectAsState().value,
-                onDismissRequest = onFinished,
-                onConfirm = {
-                    isSubmitting.value = true
-                    coroutineScope.launch {
-                        viewModel.cancelReminder()
-                        isSubmitting.value = false
-                        onFinished()
-                    }
-                },
-            )
-        }
-
-        ReminderAssign.Action.NoPermission -> {
-            NotificationGrantUI(
-                mode = NotificationGrant.Request,
-                onFailed = { onFinished() },
-                onGrant = { viewModel.resetAction() },
-                notifyManager = notifyManager,
-                context = context,
-            )
+            ReminderAssign.Action.NoPermission -> {
+                NotificationGrantUI(
+                    mode = NotificationGrant.Request,
+                    onFailed = { onFinished() },
+                    onGrant = { viewModel.resetAction() },
+                    notifyManager = notifyManager,
+                    context = context,
+                )
+            }
         }
     }
 

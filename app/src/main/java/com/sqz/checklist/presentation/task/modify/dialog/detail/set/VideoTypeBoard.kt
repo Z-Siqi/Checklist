@@ -47,6 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.ArrayIndexOutOfBoundsException
 import okio.Path.Companion.toPath
+import com.sqz.checklist.presentation.task.modify.TaskModifyScope
 import sqz.checklist.common.EffectFeedback
 import sqz.checklist.data.storage.StorageHelper.isMediaPath
 import sqz.checklist.data.storage.StorageHelper.isTempPath
@@ -54,8 +55,10 @@ import sqz.checklist.data.storage.manager.StorageManager
 import sqz.checklist.data.storage.openUriSource
 import sqz.checklist.task.api.modify.TaskModify
 
+/** This method expected to be called only within this package and its sub-packages. **/
+@Suppress("UnusedReceiverParameter")
 @Composable
-internal fun VideoTypeBoard(
+internal fun TaskModifyScope.VideoTypeBoard(
     view: View,
     videoState: TaskModify.Detail.TypeState.Video,
     onStateChange: (TaskModify.Detail.TypeState.Video) -> Unit,
@@ -215,11 +218,13 @@ private fun VideoPreviewPlayer(videoState: TaskModify.Detail.TypeState.Video) {
 private fun VideoTypeBoardPreview() {
     val v = LocalView.current
     Surface {
-        VideoTypeBoard(
-            view = v,
-            videoState = TaskModify.Detail.TypeState.Video(),
-            onStateChange = {},
-            feedback = AndroidEffectFeedback(v)
-        )
+        with(object : TaskModifyScope {}) {
+            VideoTypeBoard(
+                view = v,
+                videoState = TaskModify.Detail.TypeState.Video(),
+                onStateChange = {},
+                feedback = AndroidEffectFeedback(v)
+            )
+        }
     }
 }
